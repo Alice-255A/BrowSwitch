@@ -375,6 +375,26 @@
       <source>Config file format is invalid %1: %2</source>
       <translation>El formato del archivo de configuración no es válido %1: %2</translation>
     </message>
+    <message>
+      <source>Unable to create built-in profile data directory: %1</source>
+      <translation>No se pudo crear la carpeta de datos de perfil integrada: %1</translation>
+    </message>
+    <message>
+      <source>Deleted group "%1" and %2 shortcut(s); removed %3 built-in profile folder(s), %4 could not be fully removed (close the browser first).</source>
+      <translation>Se eliminó el grupo "%1" y %2 acceso(s) directo(s); se eliminaron %3 carpeta(s) de perfil integradas, %4 no se pudieron eliminar por completo (cierra el navegador primero).</translation>
+    </message>
+    <message>
+      <source>Deleted group "%1", %2 shortcut(s), and %3 built-in profile folder(s).</source>
+      <translation>Se eliminó el grupo "%1", %2 acceso(s) directo(s) y %3 carpeta(s) de perfil integradas.</translation>
+    </message>
+    <message>
+      <source>Deleted shortcut "%1" and its built-in profile data folder.</source>
+      <translation>Se eliminó el acceso directo "%1" y su carpeta de datos de perfil integrada.</translation>
+    </message>
+    <message>
+      <source>Deleted shortcut "%1", but could not fully remove built-in profile folder (close the browser first): %2</source>
+      <translation>Se eliminó el acceso directo "%1", pero no se pudo eliminar por completo la carpeta de perfil integrada (cierra el navegador primero): %2</translation>
+    </message>
   </context>
   <context>
     <name>GroupEditorDialog</name>
@@ -1025,6 +1045,14 @@ Remove the HKCU override and fall back to system default?</source>
       <source>Right-click the tray icon to quickly switch default browser by group.</source>
       <translation>Haz clic derecho en el icono para cambiar rápidamente de navegador por grupo.</translation>
     </message>
+    <message>
+      <source>Also delete built-in profile data folder(s) when deleting shortcuts (%1)</source>
+      <translation>Eliminar también las carpetas de datos de perfil integradas al eliminar accesos directos (%1)</translation>
+    </message>
+    <message>
+      <source>Also delete built-in profile data folder (%1)</source>
+      <translation>Eliminar también la carpeta de datos de perfil integrada (%1)</translation>
+    </message>
   </context>
   <context>
     <name>ShortcutEditorDialog</name>
@@ -1155,6 +1183,62 @@ Remove the HKCU override and fall back to system default?</source>
     <message>
       <source>Valid configuration (detected: %1). Saving will create a real .lnk file in the built-in library.</source>
       <translation>Configuración válida (detectado: %1). Al guardar se creará un archivo .lnk en la biblioteca interna.</translation>
+    </message>
+    <message>
+      <source>[Default]</source>
+      <translation>[Predeterminado]</translation>
+    </message>
+    <message>
+      <source>No installed desktop browsers detected</source>
+      <translation>No se detectaron navegadores de escritorio instalados</translation>
+    </message>
+    <message>
+      <source>Custom executable (configured in Advanced Settings)</source>
+      <translation>Ejecutable personalizado (configurado en Configuración avanzada)</translation>
+    </message>
+    <message>
+      <source>Advanced Settings</source>
+      <translation>Configuración avanzada</translation>
+    </message>
+    <message>
+      <source>Use Built-in</source>
+      <translation>Usar interna</translation>
+    </message>
+    <message>
+      <source>Empty: uses browser's default profile (no separate data folder)</source>
+      <translation>Vacío: usa el perfil predeterminado del navegador (sin carpeta separada)</translation>
+    </message>
+    <message>
+      <source>Built-in profile folder (already exists)</source>
+      <translation>Carpeta de perfil integrada (ya existe)</translation>
+    </message>
+    <message>
+      <source>Built-in profile folder (created automatically on save)</source>
+      <translation>Carpeta de perfil integrada (se crea automáticamente al guardar)</translation>
+    </message>
+    <message>
+      <source>External profile folder</source>
+      <translation>Carpeta de perfil externa</translation>
+    </message>
+    <message>
+      <source>Default profile</source>
+      <translation>Perfil predeterminado</translation>
+    </message>
+    <message>
+      <source>Built-in dir</source>
+      <translation>Carpeta interna</translation>
+    </message>
+    <message>
+      <source>External dir</source>
+      <translation>Carpeta externa</translation>
+    </message>
+    <message>
+      <source>Custom icon</source>
+      <translation>Icono personalizado</translation>
+    </message>
+    <message>
+      <source>Profile data directory path cannot contain quotes.</source>
+      <translation>La ruta de la carpeta de datos de perfil no puede contener comillas.</translation>
     </message>
   </context>
   <context>

@@ -98,6 +98,62 @@ bool deleteRawFile(const QString &path)
     return DeleteFileW(wPath.c_str()) != 0;
 }
 
+QString normalizePathKey(const QString &path)
+{
+    const QString trimmed = path.trimmed();
+    if (trimmed.isEmpty()) {
+        return {};
+    }
+    QString norm = QDir::fromNativeSeparators(QDir::cleanPath(QFileInfo(trimmed).absoluteFilePath())).toLower();
+    while (norm.endsWith(QLatin1Char('/'))) {
+        norm.chop(1);
+    }
+    return norm;
+}
+
+QString extractInternalProfileDir(const StateStore *store, const ShortcutWriteSpec &spec)
+{
+    if (!store) {
+        return {};
+    }
+    QString userDataDir;
+    const BrowserFamily family = CommandBuilder::detectBrowserFamily(spec.targetExe);
+    CommandBuilder::extractProfileHints(spec.arguments, family, nullptr, &userDataDir);
+    if (!userDataDir.isEmpty() && store->isInternalProfilePath(userDataDir)) {
+        return QDir::toNativeSeparators(QDir::cleanPath(userDataDir));
+    }
+    return {};
+}
+
+bool ensureInternalProfileDirForSpec(const StateStore *store,
+                                     const ShortcutWriteSpec &spec,
+                                     QString *outCreatedDir,
+                                     QString *outError)
+{
+    if (outCreatedDir) {
+        outCreatedDir->clear();
+    }
+    const QString profileDir = extractInternalProfileDir(store, spec);
+    if (profileDir.isEmpty()) {
+        return true;
+    }
+
+    QDir dir(profileDir);
+    if (dir.exists()) {
+        return true;
+    }
+    if (!dir.mkpath(QStringLiteral("."))) {
+        if (outError) {
+            *outError = QCoreApplication::translate("Core", "Unable to create built-in profile data directory: %1").arg(profileDir);
+        }
+        return false;
+    }
+    if (outCreatedDir) {
+        *outCreatedDir = profileDir;
+    }
+    return true;
+}
+
 } // namespace
 
 BrowserSwitchService::BrowserSwitchService(IRegistryBackend *registry, StateStore *store)
@@ -365,7 +421,10 @@ OperationResult BrowserSwitchService::moveGroup(AppConfig *config, const QString
     return res;
 }
 
-OperationResult BrowserSwitchService::deleteGroup(AppConfig *config, const QString &groupId, bool deleteItems)
+OperationResult BrowserSwitchService::deleteGroup(AppConfig *config,
+                                                  const QString &groupId,
+                                                  bool deleteItems,
+                                                  bool deleteInternalProfileDirs)
 {
     OperationResult res;
     if (!config || !m_store) {
@@ -393,17 +452,45 @@ OperationResult BrowserSwitchService::deleteGroup(AppConfig *config, const QStri
     const QString groupName = config->groups[groupIdx].name;
     const AppConfig backup = *config;
     QStringList filesToDelete;
+    QStringList profileDirsToDelete;
 
     if (deleteItems) {
         QList<CatalogItem> kept;
         const QDir scDir(m_store->shortcutsDirPath());
+        QStringList candidateProfileDirs;
         for (const CatalogItem &item : config->shortcuts) {
             if (item.groupId == groupId) {
-                filesToDelete.append(scDir.filePath(item.lnkFileName));
+                const QString lnkPath = scDir.filePath(item.lnkFileName);
+                filesToDelete.append(lnkPath);
+                if (deleteInternalProfileDirs) {
+                    const ShortcutEntry parsed = ShortcutParser::parseShortcut(lnkPath);
+                    if (!parsed.userDataDir.isEmpty() && m_store->isInternalProfilePath(parsed.userDataDir)) {
+                        candidateProfileDirs.append(parsed.userDataDir);
+                    }
+                }
             } else {
                 kept.append(item);
             }
         }
+
+        if (deleteInternalProfileDirs && !candidateProfileDirs.isEmpty()) {
+            QSet<QString> keptProfileKeys;
+            for (const CatalogItem &keptItem : kept) {
+                const ShortcutEntry parsed = ShortcutParser::parseShortcut(scDir.filePath(keptItem.lnkFileName));
+                if (!parsed.userDataDir.isEmpty() && m_store->isInternalProfilePath(parsed.userDataDir)) {
+                    keptProfileKeys.insert(normalizePathKey(parsed.userDataDir));
+                }
+            }
+            QSet<QString> seenDeleteKeys;
+            for (const QString &dirPath : candidateProfileDirs) {
+                const QString key = normalizePathKey(dirPath);
+                if (!key.isEmpty() && !keptProfileKeys.contains(key) && !seenDeleteKeys.contains(key)) {
+                    seenDeleteKeys.insert(key);
+                    profileDirsToDelete.append(dirPath);
+                }
+            }
+        }
+
         config->shortcuts = kept;
     } else {
         for (CatalogItem &item : config->shortcuts) {
@@ -429,10 +516,36 @@ OperationResult BrowserSwitchService::deleteGroup(AppConfig *config, const QStri
         deleteRawFile(filePath);
     }
 
+    int deletedProfileCount = 0;
+    int failedProfileCount = 0;
+    for (const QString &profileDir : profileDirsToDelete) {
+        if (!m_store->isInternalProfilePath(profileDir) || !QDir(profileDir).exists()) {
+            continue;
+        }
+        if (QDir(profileDir).removeRecursively()) {
+            ++deletedProfileCount;
+        } else {
+            ++failedProfileCount;
+        }
+    }
+
     res.ok = true;
-    res.message = deleteItems
-        ? QCoreApplication::translate("Core", "Deleted group \"%1\" and %2 shortcut(s).").arg(groupName).arg(filesToDelete.size())
-        : QCoreApplication::translate("Core", "Deleted group \"%1\"; shortcuts were moved to the default group.").arg(groupName);
+    if (!deleteItems) {
+        res.message = QCoreApplication::translate("Core", "Deleted group \"%1\"; shortcuts were moved to the default group.").arg(groupName);
+    } else if (failedProfileCount > 0) {
+        res.message = QCoreApplication::translate("Core", "Deleted group \"%1\" and %2 shortcut(s); removed %3 built-in profile folder(s), %4 could not be fully removed (close the browser first).")
+                          .arg(groupName)
+                          .arg(filesToDelete.size())
+                          .arg(deletedProfileCount)
+                          .arg(failedProfileCount);
+    } else if (deletedProfileCount > 0) {
+        res.message = QCoreApplication::translate("Core", "Deleted group \"%1\", %2 shortcut(s), and %3 built-in profile folder(s).")
+                          .arg(groupName)
+                          .arg(filesToDelete.size())
+                          .arg(deletedProfileCount);
+    } else {
+        res.message = QCoreApplication::translate("Core", "Deleted group \"%1\" and %2 shortcut(s).").arg(groupName).arg(filesToDelete.size());
+    }
     return res;
 }
 
@@ -469,8 +582,18 @@ OperationResult BrowserSwitchService::createShortcutItem(AppConfig *config,
         finalSpec.description = note.trimmed().isEmpty() ? trimmedName : note.trimmed();
     }
 
+    QString createdProfileDir;
+    QString profileErr;
+    if (!ensureInternalProfileDirForSpec(m_store, finalSpec, &createdProfileDir, &profileErr)) {
+        res.message = profileErr;
+        return res;
+    }
+
     QString writeErr;
     if (!ShortcutParser::writeShortcut(fullPath, finalSpec, &writeErr)) {
+        if (!createdProfileDir.isEmpty()) {
+            QDir().rmdir(createdProfileDir);
+        }
         res.message = writeErr;
         return res;
     }
@@ -487,6 +610,9 @@ OperationResult BrowserSwitchService::createShortcutItem(AppConfig *config,
     if (!m_store->saveConfig(*config, &saveErr)) {
         config->shortcuts.removeLast();
         deleteRawFile(fullPath);
+        if (!createdProfileDir.isEmpty()) {
+            QDir().rmdir(createdProfileDir);
+        }
         res.message = saveErr;
         return res;
     }
@@ -542,8 +668,18 @@ OperationResult BrowserSwitchService::updateShortcutItem(AppConfig *config,
         finalSpec.description = note.trimmed().isEmpty() ? trimmedName : note.trimmed();
     }
 
+    QString createdProfileDir;
+    QString profileErr;
+    if (!ensureInternalProfileDirForSpec(m_store, finalSpec, &createdProfileDir, &profileErr)) {
+        res.message = profileErr;
+        return res;
+    }
+
     QString writeErr;
     if (!ShortcutParser::writeShortcut(fullPath, finalSpec, &writeErr)) {
+        if (!createdProfileDir.isEmpty()) {
+            QDir().rmdir(createdProfileDir);
+        }
         res.message = writeErr;
         return res;
     }
@@ -659,7 +795,9 @@ OperationResult BrowserSwitchService::moveShortcutToGroup(AppConfig *config,
     return res;
 }
 
-OperationResult BrowserSwitchService::deleteShortcutItem(AppConfig *config, const QString &itemId)
+OperationResult BrowserSwitchService::deleteShortcutItem(AppConfig *config,
+                                                         const QString &itemId,
+                                                         bool deleteInternalProfileDir)
 {
     OperationResult res;
     if (!config || !m_store) {
@@ -680,6 +818,31 @@ OperationResult BrowserSwitchService::deleteShortcutItem(AppConfig *config, cons
     }
 
     const CatalogItem removed = config->shortcuts[idx];
+    const QDir scDir(m_store->shortcutsDirPath());
+    const QString filePath = scDir.filePath(removed.lnkFileName);
+
+    QString profileDirToDelete;
+    if (deleteInternalProfileDir) {
+        const ShortcutEntry parsed = ShortcutParser::parseShortcut(filePath);
+        if (!parsed.userDataDir.isEmpty() && m_store->isInternalProfilePath(parsed.userDataDir)) {
+            const QString targetKey = normalizePathKey(parsed.userDataDir);
+            bool sharedWithOther = false;
+            for (int i = 0; i < config->shortcuts.size(); ++i) {
+                if (i == idx) {
+                    continue;
+                }
+                const ShortcutEntry other = ShortcutParser::parseShortcut(scDir.filePath(config->shortcuts[i].lnkFileName));
+                if (!other.userDataDir.isEmpty() && normalizePathKey(other.userDataDir) == targetKey) {
+                    sharedWithOther = true;
+                    break;
+                }
+            }
+            if (!sharedWithOther) {
+                profileDirToDelete = parsed.userDataDir;
+            }
+        }
+    }
+
     config->shortcuts.removeAt(idx);
 
     QString saveErr;
@@ -689,11 +852,22 @@ OperationResult BrowserSwitchService::deleteShortcutItem(AppConfig *config, cons
         return res;
     }
 
-    const QString filePath = QDir(m_store->shortcutsDirPath()).filePath(removed.lnkFileName);
     deleteRawFile(filePath);
 
     res.ok = true;
-    res.message = QCoreApplication::translate("Core", "Deleted shortcut \"%1\".").arg(removed.customName);
+    if (!profileDirToDelete.isEmpty()
+        && m_store->isInternalProfilePath(profileDirToDelete)
+        && QDir(profileDirToDelete).exists()) {
+        if (QDir(profileDirToDelete).removeRecursively()) {
+            res.message = QCoreApplication::translate("Core", "Deleted shortcut \"%1\" and its built-in profile data folder.")
+                              .arg(removed.customName);
+        } else {
+            res.message = QCoreApplication::translate("Core", "Deleted shortcut \"%1\", but could not fully remove built-in profile folder (close the browser first): %2")
+                              .arg(removed.customName, profileDirToDelete);
+        }
+    } else {
+        res.message = QCoreApplication::translate("Core", "Deleted shortcut \"%1\".").arg(removed.customName);
+    }
     return res;
 }
 

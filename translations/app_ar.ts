@@ -375,6 +375,26 @@
       <source>Config file format is invalid %1: %2</source>
       <translation>تنسيق ملف الإعدادات غير صالح %1: %2</translation>
     </message>
+    <message>
+      <source>Unable to create built-in profile data directory: %1</source>
+      <translation>تعذر إنشاء مجلد بيانات الملف الشخصي المدمج: %1</translation>
+    </message>
+    <message>
+      <source>Deleted group "%1" and %2 shortcut(s); removed %3 built-in profile folder(s), %4 could not be fully removed (close the browser first).</source>
+      <translation>تم حذف المجموعة "%1" و%2 اختصار(ات)؛ تمت إزالة %3 مجلد(ات) بيانات مدمج، وتعذرت إزالة %4 بالكامل (أغلق المتصفح أولاً).</translation>
+    </message>
+    <message>
+      <source>Deleted group "%1", %2 shortcut(s), and %3 built-in profile folder(s).</source>
+      <translation>تم حذف المجموعة "%1" و%2 اختصار(ات) و%3 مجلد(ات) بيانات مدمج.</translation>
+    </message>
+    <message>
+      <source>Deleted shortcut "%1" and its built-in profile data folder.</source>
+      <translation>تم حذف الاختصار "%1" ومجلد بيانات الملف الشخصي المدمج الخاص به.</translation>
+    </message>
+    <message>
+      <source>Deleted shortcut "%1", but could not fully remove built-in profile folder (close the browser first): %2</source>
+      <translation>تم حذف الاختصار "%1"، لكن تعذرت إزالة مجلد البيانات المدمج بالكامل (أغلق المتصفح أولاً): %2</translation>
+    </message>
   </context>
   <context>
     <name>GroupEditorDialog</name>
@@ -1025,6 +1045,14 @@ Remove the HKCU override and fall back to system default?</source>
       <source>Right-click the tray icon to quickly switch default browser by group.</source>
       <translation>انقر بزر الفأرة الأيمن على أيقونة شريط النظام للتبديل السريع حسب المجموعة.</translation>
     </message>
+    <message>
+      <source>Also delete built-in profile data folder(s) when deleting shortcuts (%1)</source>
+      <translation>حذف مجلد(ات) بيانات الملف الشخصي المدمجة أيضاً عند حذف الاختصارات (%1)</translation>
+    </message>
+    <message>
+      <source>Also delete built-in profile data folder (%1)</source>
+      <translation>حذف مجلد بيانات الملف الشخصي المدمج أيضاً (%1)</translation>
+    </message>
   </context>
   <context>
     <name>ShortcutEditorDialog</name>
@@ -1155,6 +1183,62 @@ Remove the HKCU override and fall back to system default?</source>
     <message>
       <source>Valid configuration (detected: %1). Saving will create a real .lnk file in the built-in library.</source>
       <translation>إعداد صالح (تم التعرف على: %1). سيؤدي الحفظ إلى إنشاء ملف .lnk حقيقي في المكتبة المدمجة.</translation>
+    </message>
+    <message>
+      <source>[Default]</source>
+      <translation>[افتراضي]</translation>
+    </message>
+    <message>
+      <source>No installed desktop browsers detected</source>
+      <translation>لم يتم اكتشاف أي متصفحات سطح مكتب مثبتة</translation>
+    </message>
+    <message>
+      <source>Custom executable (configured in Advanced Settings)</source>
+      <translation>برنامج مخصص (مضبوط في الإعدادات المتقدمة)</translation>
+    </message>
+    <message>
+      <source>Advanced Settings</source>
+      <translation>الإعدادات المتقدمة</translation>
+    </message>
+    <message>
+      <source>Use Built-in</source>
+      <translation>استخدام المدمج</translation>
+    </message>
+    <message>
+      <source>Empty: uses browser's default profile (no separate data folder)</source>
+      <translation>فارغ: يستخدم الملف الشخصي الافتراضي للمتصفح (دون مجلد منفصل)</translation>
+    </message>
+    <message>
+      <source>Built-in profile folder (already exists)</source>
+      <translation>مجلد بيانات مدمج (موجود بالفعل)</translation>
+    </message>
+    <message>
+      <source>Built-in profile folder (created automatically on save)</source>
+      <translation>مجلد بيانات مدمج (يُنشأ تلقائياً عند الحفظ)</translation>
+    </message>
+    <message>
+      <source>External profile folder</source>
+      <translation>مجلد بيانات خارجي</translation>
+    </message>
+    <message>
+      <source>Default profile</source>
+      <translation>الملف الافتراضي</translation>
+    </message>
+    <message>
+      <source>Built-in dir</source>
+      <translation>مجلد مدمج</translation>
+    </message>
+    <message>
+      <source>External dir</source>
+      <translation>مجلد خارجي</translation>
+    </message>
+    <message>
+      <source>Custom icon</source>
+      <translation>أيقونة مخصصة</translation>
+    </message>
+    <message>
+      <source>Profile data directory path cannot contain quotes.</source>
+      <translation>لا يمكن أن يحتوي مسار مجلد بيانات الملف الشخصي على علامات اقتباس.</translation>
     </message>
   </context>
   <context>

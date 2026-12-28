@@ -34,6 +34,48 @@ QFrame#detailNoteBox {
     border-radius: 7px;
 }
 
+QPushButton#advancedToggle {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 0px;
+    text-align: left;
+    outline: none;
+}
+
+QPushButton#advancedToggle:hover {
+    background-color: #F8FAFC;
+    border-color: #CBD5E1;
+}
+
+QPushButton#advancedToggle:checked {
+    background-color: #EFF6FF;
+    border-color: #93C5FD;
+}
+
+QLabel#advancedToggleTitle {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1E293B;
+    background: transparent;
+}
+
+QLabel#advancedToggleTitle[active="true"] {
+    color: #1D4ED8;
+}
+
+QLabel#advancedToggleSummary {
+    font-size: 12px;
+    color: #64748B;
+    background: transparent;
+}
+
+QFrame#advancedPanel {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+}
+
 QLabel#warningText {
     color: #92400E;
     font-size: 12px;

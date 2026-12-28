@@ -375,6 +375,26 @@
       <source>Config file format is invalid %1: %2</source>
       <translation>Неверный формат файла настроек %1: %2</translation>
     </message>
+    <message>
+      <source>Unable to create built-in profile data directory: %1</source>
+      <translation>Не удалось создать встроенную папку данных профиля: %1</translation>
+    </message>
+    <message>
+      <source>Deleted group "%1" and %2 shortcut(s); removed %3 built-in profile folder(s), %4 could not be fully removed (close the browser first).</source>
+      <translation>Удалены группа «%1» и %2 ярлык(ов); удалено %3 встроенных папок профилей, %4 не удалось удалить полностью (сначала закройте браузер).</translation>
+    </message>
+    <message>
+      <source>Deleted group "%1", %2 shortcut(s), and %3 built-in profile folder(s).</source>
+      <translation>Удалены группа «%1», %2 ярлык(ов) и %3 встроенных папок профилей.</translation>
+    </message>
+    <message>
+      <source>Deleted shortcut "%1" and its built-in profile data folder.</source>
+      <translation>Ярлык «%1» и его встроенная папка данных профиля удалены.</translation>
+    </message>
+    <message>
+      <source>Deleted shortcut "%1", but could not fully remove built-in profile folder (close the browser first): %2</source>
+      <translation>Ярлык «%1» удалён, но не удалось полностью удалить встроенную папку профиля (сначала закройте браузер): %2</translation>
+    </message>
   </context>
   <context>
     <name>GroupEditorDialog</name>
@@ -1025,6 +1045,14 @@ Remove the HKCU override and fall back to system default?</source>
       <source>Right-click the tray icon to quickly switch default browser by group.</source>
       <translation>Нажмите ПКМ на значке в трее для быстрого переключения браузера по группам.</translation>
     </message>
+    <message>
+      <source>Also delete built-in profile data folder(s) when deleting shortcuts (%1)</source>
+      <translation>Также удалить встроенные папки данных профилей при удалении ярлыков (%1)</translation>
+    </message>
+    <message>
+      <source>Also delete built-in profile data folder (%1)</source>
+      <translation>Также удалить встроенную папку данных профиля (%1)</translation>
+    </message>
   </context>
   <context>
     <name>ShortcutEditorDialog</name>
@@ -1155,6 +1183,62 @@ Remove the HKCU override and fall back to system default?</source>
     <message>
       <source>Valid configuration (detected: %1). Saving will create a real .lnk file in the built-in library.</source>
       <translation>Конфигурация корректна (определено: %1). При сохранении будет создан файл .lnk во встроенной базе.</translation>
+    </message>
+    <message>
+      <source>[Default]</source>
+      <translation>[По умолчанию]</translation>
+    </message>
+    <message>
+      <source>No installed desktop browsers detected</source>
+      <translation>Установленные настольные браузеры не найдены</translation>
+    </message>
+    <message>
+      <source>Custom executable (configured in Advanced Settings)</source>
+      <translation>Другой исполняемый файл (настроен в расширенных параметрах)</translation>
+    </message>
+    <message>
+      <source>Advanced Settings</source>
+      <translation>Расширенные настройки</translation>
+    </message>
+    <message>
+      <source>Use Built-in</source>
+      <translation>Встроенная</translation>
+    </message>
+    <message>
+      <source>Empty: uses browser's default profile (no separate data folder)</source>
+      <translation>Пусто: используется профиль браузера по умолчанию (без отдельной папки)</translation>
+    </message>
+    <message>
+      <source>Built-in profile folder (already exists)</source>
+      <translation>Встроенная папка профиля (уже существует)</translation>
+    </message>
+    <message>
+      <source>Built-in profile folder (created automatically on save)</source>
+      <translation>Встроенная папка профиля (создаётся автоматически при сохранении)</translation>
+    </message>
+    <message>
+      <source>External profile folder</source>
+      <translation>Внешняя папка профиля</translation>
+    </message>
+    <message>
+      <source>Default profile</source>
+      <translation>Обычный профиль</translation>
+    </message>
+    <message>
+      <source>Built-in dir</source>
+      <translation>Встроенная папка</translation>
+    </message>
+    <message>
+      <source>External dir</source>
+      <translation>Внешняя папка</translation>
+    </message>
+    <message>
+      <source>Custom icon</source>
+      <translation>Свой значок</translation>
+    </message>
+    <message>
+      <source>Profile data directory path cannot contain quotes.</source>
+      <translation>Путь к папке данных профиля не может содержать кавычки.</translation>
     </message>
   </context>
   <context>

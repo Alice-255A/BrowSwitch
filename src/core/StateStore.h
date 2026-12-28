@@ -10,13 +10,20 @@ public:
 
     static QString resolveDataDir(const QString &appDir, const QString &cliOverride = QString());
     static void normalizeConfig(AppConfig *config);
+    static QString buildProfileDirPath(const QString &profilesBaseDir,
+                                       const QString &displayName = QString(),
+                                       const QString &token = QString());
+    static bool isPathWithinProfilesDir(const QString &path, const QString &profilesBaseDir);
 
     QString dataDir() const { return m_dataDir; }
     QString shortcutsDirPath() const;
+    QString profilesDirPath() const;
     QString stateFilePath() const;
     QString configFilePath() const;
 
     bool ensureShortcutsDir(QString *outError = nullptr) const;
+    bool ensureProfilesDir(QString *outError = nullptr) const;
+    bool isInternalProfilePath(const QString &path) const;
     QString peekLanguagePreference() const;
 
     bool loadState(OverrideState *outState, QString *outError = nullptr) const;

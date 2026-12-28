@@ -22,7 +22,10 @@ public:
                                 const QString &name,
                                 const QString &note);
     OperationResult moveGroup(AppConfig *config, const QString &groupId, int delta);
-    OperationResult deleteGroup(AppConfig *config, const QString &groupId, bool deleteItems);
+    OperationResult deleteGroup(AppConfig *config,
+                                const QString &groupId,
+                                bool deleteItems,
+                                bool deleteInternalProfileDirs = false);
 
     // Built-in shortcut CRUD & import/export
     OperationResult createShortcutItem(AppConfig *config,
@@ -43,7 +46,9 @@ public:
     OperationResult moveShortcutToGroup(AppConfig *config,
                                         const QString &itemId,
                                         const QString &targetGroupId);
-    OperationResult deleteShortcutItem(AppConfig *config, const QString &itemId);
+    OperationResult deleteShortcutItem(AppConfig *config,
+                                       const QString &itemId,
+                                       bool deleteInternalProfileDir = false);
 
     ImportResult importShortcutFiles(AppConfig *config,
                                      const QStringList &externalLnkPaths,

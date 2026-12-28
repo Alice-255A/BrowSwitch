@@ -35,6 +35,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScreen>
+#include <QSet>
 #include <QShortcut>
 #include <QSplitter>
 #include <QStackedWidget>
@@ -54,6 +55,19 @@ bool lnkPathExists(const QString &path)
 {
     const DWORD attrs = GetFileAttributesW(QDir::toNativeSeparators(path).toStdWString().c_str());
     return attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY) == 0;
+}
+
+QString normalizePathKey(const QString &path)
+{
+    const QString trimmed = path.trimmed();
+    if (trimmed.isEmpty()) {
+        return {};
+    }
+    QString norm = QDir::fromNativeSeparators(QDir::cleanPath(QFileInfo(trimmed).absoluteFilePath())).toLower();
+    while (norm.endsWith(QLatin1Char('/'))) {
+        norm.chop(1);
+    }
+    return norm;
 }
 
 QString isolateLtr(const QString &text)
@@ -1670,11 +1684,42 @@ void MainWindow::deleteGroupById(const QString &groupId)
     }
 
     bool deleteItems = false;
+    bool deleteProfileDirs = false;
     if (itemCount > 0) {
+        QSet<QString> outsideProfileKeys;
+        QSet<QString> seenGroupProfileKeys;
+        QStringList exclusiveGroupProfileDirs;
+        for (const ShortcutEntry &e : m_catalog.shortcuts) {
+            if (e.groupId != groupId && !e.userDataDir.isEmpty() && m_store->isInternalProfilePath(e.userDataDir)) {
+                outsideProfileKeys.insert(normalizePathKey(e.userDataDir));
+            }
+        }
+        for (const ShortcutEntry &e : m_catalog.shortcuts) {
+            if (e.groupId == groupId
+                && !e.userDataDir.isEmpty()
+                && m_store->isInternalProfilePath(e.userDataDir)
+                && QDir(e.userDataDir).exists()) {
+                const QString key = normalizePathKey(e.userDataDir);
+                if (!key.isEmpty() && !outsideProfileKeys.contains(key) && !seenGroupProfileKeys.contains(key)) {
+                    seenGroupProfileKeys.insert(key);
+                    exclusiveGroupProfileDirs.append(e.userDataDir);
+                }
+            }
+        }
+
         QMessageBox box(this);
         box.setIcon(QMessageBox::Question);
         box.setWindowTitle(tr("Delete Group \"%1\"").arg(g->name));
         box.setText(tr("This group contains %1 shortcut(s). How would you like to proceed?").arg(itemCount));
+        QCheckBox *delProfilesCheck = nullptr;
+        if (!exclusiveGroupProfileDirs.isEmpty()) {
+            delProfilesCheck = new QCheckBox(
+                tr("Also delete built-in profile data folder(s) when deleting shortcuts (%1)")
+                    .arg(exclusiveGroupProfileDirs.size()),
+                &box);
+            delProfilesCheck->setChecked(false);
+            box.setCheckBox(delProfilesCheck);
+        }
         QPushButton *moveBtn = box.addButton(tr("Delete Group Only (Move to Default)"), QMessageBox::AcceptRole);
         QPushButton *wipeBtn = box.addButton(tr("Delete Group and All Shortcuts"), QMessageBox::DestructiveRole);
         box.addButton(tr("Cancel"), QMessageBox::RejectRole);
@@ -1685,6 +1730,7 @@ void MainWindow::deleteGroupById(const QString &groupId)
             deleteItems = false;
         } else if (box.clickedButton() == wipeBtn) {
             deleteItems = true;
+            deleteProfileDirs = (delProfilesCheck && delProfilesCheck->isChecked());
         } else {
             return;
         }
@@ -1700,7 +1746,7 @@ void MainWindow::deleteGroupById(const QString &groupId)
         }
     }
 
-    const OperationResult res = m_service->deleteGroup(&m_config, groupId, deleteItems);
+    const OperationResult res = m_service->deleteGroup(&m_config, groupId, deleteItems, deleteProfileDirs);
     if (!res.ok) {
         QMessageBox::warning(this, tr("Delete Group Failed"), res.message);
         return;
@@ -1716,7 +1762,7 @@ void MainWindow::deleteGroupById(const QString &groupId)
 void MainWindow::onCreateShortcut()
 {
     const QString targetGroup = activeTargetGroupIdForCreate();
-    ShortcutEditorDialog dlg(m_config.groups, targetGroup, nullptr, this);
+    ShortcutEditorDialog dlg(m_config.groups, targetGroup, m_store->profilesDirPath(), nullptr, this);
     if (dlg.exec() != QDialog::Accepted) {
         return;
     }
@@ -1955,7 +2001,7 @@ void MainWindow::onEditSelected()
     const QString oldCommand = entry->generatedCommand;
     const bool wasActive = (!m_status.matchedShortcutId.isEmpty() && m_status.matchedShortcutId == itemId);
 
-    ShortcutEditorDialog dlg(m_config.groups, entry->groupId, entry, this);
+    ShortcutEditorDialog dlg(m_config.groups, entry->groupId, m_store->profilesDirPath(), entry, this);
     if (dlg.exec() != QDialog::Accepted) {
         return;
     }
@@ -2007,17 +2053,47 @@ void MainWindow::onDeleteSelected()
         prompt += tr("\n\nNote: This shortcut is currently active. Deleting it will not revert the registry; use \"Restore Default\" to revert.");
     }
 
-    const auto btn = QMessageBox::question(
-        this,
-        tr("Confirm Delete Shortcut"),
-        prompt,
-        QMessageBox::Yes | QMessageBox::No,
-        QMessageBox::No);
-    if (btn != QMessageBox::Yes) {
+    bool hasExclusiveInternalProfile = false;
+    if (!entry->userDataDir.isEmpty()
+        && m_store->isInternalProfilePath(entry->userDataDir)
+        && QDir(entry->userDataDir).exists()) {
+        const QString targetKey = normalizePathKey(entry->userDataDir);
+        bool shared = false;
+        for (const ShortcutEntry &other : m_catalog.shortcuts) {
+            if (other.id != entry->id
+                && !other.userDataDir.isEmpty()
+                && normalizePathKey(other.userDataDir) == targetKey) {
+                shared = true;
+                break;
+            }
+        }
+        hasExclusiveInternalProfile = !shared;
+    }
+
+    QMessageBox box(this);
+    box.setIcon(QMessageBox::Question);
+    box.setWindowTitle(tr("Confirm Delete Shortcut"));
+    box.setText(prompt);
+    box.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+    box.setDefaultButton(QMessageBox::No);
+
+    QCheckBox *delProfileCheck = nullptr;
+    if (hasExclusiveInternalProfile) {
+        delProfileCheck = new QCheckBox(
+            tr("Also delete built-in profile data folder (%1)")
+                .arg(QFileInfo(entry->userDataDir).fileName()),
+            &box);
+        delProfileCheck->setToolTip(entry->userDataDir);
+        delProfileCheck->setChecked(false);
+        box.setCheckBox(delProfileCheck);
+    }
+
+    if (box.exec() != QMessageBox::Yes) {
         return;
     }
 
-    const OperationResult res = m_service->deleteShortcutItem(&m_config, entry->id);
+    const bool deleteProfileDir = (delProfileCheck && delProfileCheck->isChecked());
+    const OperationResult res = m_service->deleteShortcutItem(&m_config, entry->id, deleteProfileDir);
     if (!res.ok) {
         QMessageBox::warning(this, tr("Delete Failed"), res.message);
         return;

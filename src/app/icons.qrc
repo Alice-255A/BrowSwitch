@@ -5,6 +5,7 @@
         <file alias="globe_active.svg">icons/globe_active.svg</file>
         <file alias="chevron_down.svg">icons/chevron_down.svg</file>
         <file alias="chevron_down_active.svg">icons/chevron_down_active.svg</file>
+        <file alias="chevron_up_active.svg">icons/chevron_up_active.svg</file>
         <file alias="check_blue.svg">icons/check_blue.svg</file>
         <file alias="check_white.svg">icons/check_white.svg</file>
     </qresource>

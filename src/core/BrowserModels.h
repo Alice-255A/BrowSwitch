@@ -52,6 +52,7 @@ struct InstalledBrowser {
     QString name;
     QString exePath;
     BrowserFamily family = BrowserFamily::Generic;
+    QStringList urlProgIds;
 };
 
 struct ShortcutWriteSpec {

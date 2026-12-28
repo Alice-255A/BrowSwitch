@@ -1,9 +1,10 @@
 #include "BrowserDiscovery.h"
 #include "CommandBuilder.h"
+#include "RegistryBackend.h"
 
 #include <QDir>
 #include <QFileInfo>
-#include <QSet>
+#include <QHash>
 #include <algorithm>
 #include <vector>
 
@@ -55,27 +56,21 @@ QString readRegString(HKEY root, const QString &subKey, const QString &valueName
     return value;
 }
 
-QString extractExeFromCommand(const QString &rawCommand)
+void appendUniqueProgId(QStringList *list, const QString &progId)
 {
-    QString text = rawCommand.trimmed();
-    if (text.isEmpty()) {
-        return {};
+    const QString trimmed = progId.trimmed();
+    if (trimmed.isEmpty()) {
+        return;
     }
-    if (text.startsWith(QLatin1Char('"'))) {
-        const int end = text.indexOf(QLatin1Char('"'), 1);
-        if (end > 1) {
-            return expandEnv(text.mid(1, end - 1).trimmed());
+    for (const QString &existing : *list) {
+        if (existing.compare(trimmed, Qt::CaseInsensitive) == 0) {
+            return;
         }
-        return {};
     }
-    const int exePos = text.indexOf(QStringLiteral(".exe"), 0, Qt::CaseInsensitive);
-    if (exePos > 0) {
-        return expandEnv(text.left(exePos + 4).trimmed());
-    }
-    return expandEnv(text.section(QLatin1Char(' '), 0, 0).trimmed());
+    list->append(trimmed);
 }
 
-void scanRoot(HKEY root, QList<InstalledBrowser> *outList, QSet<QString> *seenExeKeys)
+void scanRoot(HKEY root, QList<InstalledBrowser> *outList, QHash<QString, int> *seenExeIndex)
 {
     const QString basePath = QStringLiteral(R"(SOFTWARE\Clients\StartMenuInternet)");
     HKEY hBase = nullptr;
@@ -98,7 +93,7 @@ void scanRoot(HKEY root, QList<InstalledBrowser> *outList, QSet<QString> *seenEx
         const QString subName = QString::fromWCharArray(nameBuf, static_cast<int>(nameLen));
         const QString fullSub = basePath + QLatin1Char('\\') + subName;
         const QString cmdRaw = readRegString(root, fullSub + QStringLiteral(R"(\shell\open\command)"));
-        const QString exePath = extractExeFromCommand(cmdRaw);
+        const QString exePath = BrowserDiscovery::extractExeFromCommand(cmdRaw);
 
         QString normalizedExe;
         if (!CommandBuilder::validateExecutablePath(exePath, &normalizedExe, nullptr)) {
@@ -112,11 +107,17 @@ void scanRoot(HKEY root, QList<InstalledBrowser> *outList, QSet<QString> *seenEx
             continue;
         }
 
+        const QString urlAssocKey = fullSub + QStringLiteral(R"(\Capabilities\URLAssociations)");
+        const QString httpProgId = readRegString(root, urlAssocKey, QStringLiteral("http"));
+        const QString httpsProgId = readRegString(root, urlAssocKey, QStringLiteral("https"));
+
         const QString key = normalizedExe.toLower();
-        if (seenExeKeys->contains(key)) {
+        if (seenExeIndex->contains(key)) {
+            InstalledBrowser &existing = (*outList)[seenExeIndex->value(key)];
+            appendUniqueProgId(&existing.urlProgIds, httpsProgId);
+            appendUniqueProgId(&existing.urlProgIds, httpProgId);
             continue;
         }
-        seenExeKeys->insert(key);
 
         QString displayName = readRegString(root, fullSub);
         if (displayName.isEmpty()) {
@@ -130,6 +131,10 @@ void scanRoot(HKEY root, QList<InstalledBrowser> *outList, QSet<QString> *seenEx
         b.name = displayName;
         b.exePath = normalizedExe;
         b.family = CommandBuilder::detectBrowserFamily(normalizedExe);
+        appendUniqueProgId(&b.urlProgIds, httpsProgId);
+        appendUniqueProgId(&b.urlProgIds, httpProgId);
+
+        seenExeIndex->insert(key, outList->size());
         outList->append(b);
     }
 
@@ -138,10 +143,30 @@ void scanRoot(HKEY root, QList<InstalledBrowser> *outList, QSet<QString> *seenEx
 
 } // namespace
 
+QString BrowserDiscovery::extractExeFromCommand(const QString &rawCommand)
+{
+    QString text = rawCommand.trimmed();
+    if (text.isEmpty()) {
+        return {};
+    }
+    if (text.startsWith(QLatin1Char('"'))) {
+        const int end = text.indexOf(QLatin1Char('"'), 1);
+        if (end > 1) {
+            return expandEnv(text.mid(1, end - 1).trimmed());
+        }
+        return {};
+    }
+    const int exePos = text.indexOf(QStringLiteral(".exe"), 0, Qt::CaseInsensitive);
+    if (exePos > 0) {
+        return expandEnv(text.left(exePos + 4).trimmed());
+    }
+    return expandEnv(text.section(QLatin1Char(' '), 0, 0).trimmed());
+}
+
 QList<InstalledBrowser> BrowserDiscovery::discoverInstalledBrowsers()
 {
     QList<InstalledBrowser> list;
-    QSet<QString> seen;
+    QHash<QString, int> seen;
 
     scanRoot(HKEY_LOCAL_MACHINE, &list, &seen);
     scanRoot(HKEY_CURRENT_USER, &list, &seen);
@@ -151,4 +176,78 @@ QList<InstalledBrowser> BrowserDiscovery::discoverInstalledBrowsers()
     });
 
     return list;
+}
+
+int BrowserDiscovery::findDefaultBrowserIndex(const QList<InstalledBrowser> &browsers,
+                                              const IRegistryBackend *registry,
+                                              bool *outMatchedSystemDefault)
+{
+    if (outMatchedSystemDefault) {
+        *outMatchedSystemDefault = false;
+    }
+    if (browsers.isEmpty()) {
+        return -1;
+    }
+
+    WinRegistryBackend winBackend;
+    const IRegistryBackend *reg = registry ? registry : &winBackend;
+
+    auto findIndexByCommand = [&browsers](const QString &rawCmd) -> int {
+        const QString exe = extractExeFromCommand(rawCmd);
+        QString normalizedExe;
+        if (!CommandBuilder::validateExecutablePath(exe, &normalizedExe, nullptr)) {
+            return -1;
+        }
+        for (int i = 0; i < browsers.size(); ++i) {
+            QString candidateExe;
+            if (CommandBuilder::validateExecutablePath(browsers[i].exePath, &candidateExe, nullptr)
+                && candidateExe.compare(normalizedExe, Qt::CaseInsensitive) == 0) {
+                return i;
+            }
+        }
+        return -1;
+    };
+
+    const QStringList protos = { QStringLiteral("https"), QStringLiteral("http") };
+    for (const QString &proto : protos) {
+        QString progId;
+        if (!reg->readDefaultUrlProgId(proto, &progId, nullptr, nullptr) || progId.trimmed().isEmpty()) {
+            continue;
+        }
+        progId = progId.trimmed();
+
+        // 1. Prefer ProgId match via StartMenuInternet Capabilities\URLAssociations
+        //    so active HKCU overrides do not mask the underlying Windows system default browser.
+        for (int i = 0; i < browsers.size(); ++i) {
+            for (const QString &registeredProgId : browsers[i].urlProgIds) {
+                if (registeredProgId.compare(progId, Qt::CaseInsensitive) == 0) {
+                    if (outMatchedSystemDefault) {
+                        *outMatchedSystemDefault = true;
+                    }
+                    return i;
+                }
+            }
+        }
+
+        // 2. Fallback to HKLM command for the ProgId (also unaffected by HKCU redirection)
+        int matchedIdx = findIndexByCommand(reg->readHklmCommand(progId));
+        if (matchedIdx >= 0) {
+            if (outMatchedSystemDefault) {
+                *outMatchedSystemDefault = true;
+            }
+            return matchedIdx;
+        }
+
+        // 3. Fallback to effective command (handles per-user browser installs without HKLM or Capabilities)
+        matchedIdx = findIndexByCommand(reg->readEffectiveCommand(progId));
+        if (matchedIdx >= 0) {
+            if (outMatchedSystemDefault) {
+                *outMatchedSystemDefault = true;
+            }
+            return matchedIdx;
+        }
+    }
+
+    // Could not obtain or match system default browser -> fall back to first browser in list
+    return 0;
 }

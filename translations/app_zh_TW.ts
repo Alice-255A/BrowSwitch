@@ -375,6 +375,26 @@
       <source>Config file format is invalid %1: %2</source>
       <translation>設定檔案格式無效 %1：%2</translation>
     </message>
+    <message>
+      <source>Unable to create built-in profile data directory: %1</source>
+      <translation>無法建立程式內建多開資料目錄：%1</translation>
+    </message>
+    <message>
+      <source>Deleted group "%1" and %2 shortcut(s); removed %3 built-in profile folder(s), %4 could not be fully removed (close the browser first).</source>
+      <translation>已刪除分組「%1」及 %2 個捷徑；已清理 %3 個內建多開目錄，另有 %4 個未能完全刪除（請先關閉對應瀏覽器）。</translation>
+    </message>
+    <message>
+      <source>Deleted group "%1", %2 shortcut(s), and %3 built-in profile folder(s).</source>
+      <translation>已刪除分組「%1」、%2 個捷徑及 %3 個內建多開資料目錄。</translation>
+    </message>
+    <message>
+      <source>Deleted shortcut "%1" and its built-in profile data folder.</source>
+      <translation>已刪除捷徑「%1」及其內建多開資料目錄。</translation>
+    </message>
+    <message>
+      <source>Deleted shortcut "%1", but could not fully remove built-in profile folder (close the browser first): %2</source>
+      <translation>已刪除捷徑「%1」，但內建多開資料目錄未能完全清理（請先關閉對應瀏覽器）：%2</translation>
+    </message>
   </context>
   <context>
     <name>GroupEditorDialog</name>
@@ -1025,6 +1045,14 @@ Remove the HKCU override and fall back to system default?</source>
       <source>Right-click the tray icon to quickly switch default browser by group.</source>
       <translation>在系統匣圖示按右鍵可依分組快速切換預設瀏覽器。</translation>
     </message>
+    <message>
+      <source>Also delete built-in profile data folder(s) when deleting shortcuts (%1)</source>
+      <translation>刪除捷徑時一併清理對應的內建多開資料目錄（共 %1 個）</translation>
+    </message>
+    <message>
+      <source>Also delete built-in profile data folder (%1)</source>
+      <translation>同時清理程式內建多開資料目錄（%1）</translation>
+    </message>
   </context>
   <context>
     <name>ShortcutEditorDialog</name>
@@ -1155,6 +1183,62 @@ Remove the HKCU override and fall back to system default?</source>
     <message>
       <source>Valid configuration (detected: %1). Saving will create a real .lnk file in the built-in library.</source>
       <translation>設定有效（已識別：%1），儲存後將在內建庫建立真實 .lnk 檔案。</translation>
+    </message>
+    <message>
+      <source>[Default]</source>
+      <translation>[預設]</translation>
+    </message>
+    <message>
+      <source>No installed desktop browsers detected</source>
+      <translation>未偵測到本機已安裝的桌面瀏覽器</translation>
+    </message>
+    <message>
+      <source>Custom executable (configured in Advanced Settings)</source>
+      <translation>自訂程式（請在進階設定中檢視或修改）</translation>
+    </message>
+    <message>
+      <source>Advanced Settings</source>
+      <translation>進階設定</translation>
+    </message>
+    <message>
+      <source>Use Built-in</source>
+      <translation>使用內建</translation>
+    </message>
+    <message>
+      <source>Empty: uses browser's default profile (no separate data folder)</source>
+      <translation>留空將使用瀏覽器預設設定檔（不獨立多開）</translation>
+    </message>
+    <message>
+      <source>Built-in profile folder (already exists)</source>
+      <translation>程式內建多開目錄（已存在）</translation>
+    </message>
+    <message>
+      <source>Built-in profile folder (created automatically on save)</source>
+      <translation>程式內建多開目錄（儲存時自動建立）</translation>
+    </message>
+    <message>
+      <source>External profile folder</source>
+      <translation>外部多開資料目錄</translation>
+    </message>
+    <message>
+      <source>Default profile</source>
+      <translation>預設設定檔</translation>
+    </message>
+    <message>
+      <source>Built-in dir</source>
+      <translation>內建目錄</translation>
+    </message>
+    <message>
+      <source>External dir</source>
+      <translation>外部目錄</translation>
+    </message>
+    <message>
+      <source>Custom icon</source>
+      <translation>自訂圖示</translation>
+    </message>
+    <message>
+      <source>Profile data directory path cannot contain quotes.</source>
+      <translation>多開資料目錄路徑不能包含雙引號。</translation>
     </message>
   </context>
   <context>

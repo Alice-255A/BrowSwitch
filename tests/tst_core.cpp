@@ -235,6 +235,9 @@ private slots:
     void testCatalogCustomNameAndCrud();
     void testImportExternalShortcutsIntoBuiltinCatalog();
     void testBrowserDiscovery();
+    void testStateStoreInternalProfilePaths();
+    void testInternalProfileDirLifecycleAndDeleteCleanup();
+    void testDefaultBrowserMatchingAndFallback();
     void testLanguageResolverAndQmTranslations();
 };
 
@@ -792,6 +795,232 @@ void CoreTest::testBrowserDiscovery()
         QVERIFY(QFileInfo::exists(b.exePath));
         QVERIFY(b.exePath.endsWith(QStringLiteral(".exe"), Qt::CaseInsensitive));
     }
+    const int idx = BrowserDiscovery::findDefaultBrowserIndex(browsers);
+    QVERIFY(idx >= 0 && idx < browsers.size());
+}
+
+void CoreTest::testStateStoreInternalProfilePaths()
+{
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    StateStore store(tmp.path());
+
+    const QString root = store.profilesDirPath();
+    QVERIFY(root.endsWith(QStringLiteral("profiles"), Qt::CaseInsensitive));
+
+    const QString emptyNameDir = StateStore::buildProfileDirPath(root, QString(), QStringLiteral("a1b2c3d4"));
+    QCOMPARE(QFileInfo(emptyNameDir).fileName(), QStringLiteral("profile_a1b2c3d4"));
+    QVERIFY(store.isInternalProfilePath(emptyNameDir));
+
+    const QString sanitizedDir = StateStore::buildProfileDirPath(root, QStringLiteral("Work Chrome: 1/2?"), QStringLiteral("DEADBEEF"));
+    QCOMPARE(QFileInfo(sanitizedDir).fileName(), QStringLiteral("Work_Chrome_1_2_deadbeef"));
+    QVERIFY(store.isInternalProfilePath(sanitizedDir));
+
+    const QString cjkDir = StateStore::buildProfileDirPath(root, QStringLiteral("工作 账号"), QStringLiteral("12345678"));
+    QCOMPARE(QFileInfo(cjkDir).fileName(), QStringLiteral("工作_账号_12345678"));
+    QVERIFY(store.isInternalProfilePath(cjkDir));
+
+    const QString reservedDir = StateStore::buildProfileDirPath(root, QStringLiteral("CON"), QStringLiteral("00112233"));
+    QCOMPARE(QFileInfo(reservedDir).fileName(), QStringLiteral("profile_00112233"));
+
+    // Boundary safety checks
+    QVERIFY(!store.isInternalProfilePath(root));
+    QVERIFY(!store.isInternalProfilePath(root + QStringLiteral("_other\\child")));
+    QVERIFY(!store.isInternalProfilePath(root + QStringLiteral("\\..\\shortcuts\\abc")));
+    QVERIFY(!store.isInternalProfilePath(QStringLiteral("relative_folder")));
+    QVERIFY(!store.isInternalProfilePath(QStringLiteral(R"(D:\ExternalProfiles\Work)")));
+}
+
+void CoreTest::testInternalProfileDirLifecycleAndDeleteCleanup()
+{
+    const QString exe = pickExistingBrowserExe();
+    QVERIFY2(!exe.isEmpty(), "No test executable found on machine.");
+
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+
+    MockRegistryBackend reg;
+    StateStore store(tmp.path());
+    BrowserSwitchService svc(&reg, &store);
+
+    AppConfig cfg;
+    QVERIFY(store.loadConfig(&cfg));
+
+    // 1. Creating a shortcut with an internal profile dir auto-creates the directory
+    const QString internalDir1 = StateStore::buildProfileDirPath(store.profilesDirPath(), QStringLiteral("Work"), QStringLiteral("1111aaaa"));
+    QVERIFY(!QDir(internalDir1).exists());
+
+    ShortcutWriteSpec spec1;
+    spec1.targetExe = exe;
+    spec1.arguments = QStringLiteral("--user-data-dir=\"%1\"").arg(internalDir1);
+    QString id1;
+    QVERIFY(svc.createShortcutItem(&cfg, defaultGroupId(), QStringLiteral("Work"), QString(), spec1, &id1).ok);
+    QVERIFY(QDir(internalDir1).exists());
+
+    // Place a marker file inside internalDir1 to verify recursive cleanup later
+    QFile marker(QDir(internalDir1).filePath(QStringLiteral("Preferences")));
+    QVERIFY(marker.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    marker.write("{}");
+    marker.close();
+
+    // 2. Firefox -profile syntax also auto-creates internal profile directory
+    const QString internalDir2 = StateStore::buildProfileDirPath(store.profilesDirPath(), QStringLiteral("FF"), QStringLiteral("2222bbbb"));
+    ShortcutWriteSpec spec2;
+    spec2.targetExe = exe;
+    spec2.arguments = QStringLiteral("-profile \"%1\"").arg(internalDir2);
+    QString id2;
+    QVERIFY(svc.createShortcutItem(&cfg, defaultGroupId(), QStringLiteral("FF"), QString(), spec2, &id2).ok);
+    QVERIFY(QDir(internalDir2).exists());
+
+    // 3. External folder is NOT auto-created by createShortcutItem
+    const QString externalDir = QDir::toNativeSeparators(QDir(tmp.path()).filePath(QStringLiteral("external_not_created")));
+    ShortcutWriteSpec spec3;
+    spec3.targetExe = exe;
+    spec3.arguments = QStringLiteral("--user-data-dir=\"%1\"").arg(externalDir);
+    QString id3;
+    QVERIFY(svc.createShortcutItem(&cfg, defaultGroupId(), QStringLiteral("External"), QString(), spec3, &id3).ok);
+    QVERIFY(!QDir(externalDir).exists());
+
+    // 4. Failed shortcut creation rolls back newly created empty internal directory
+    const QString rollbackDir = StateStore::buildProfileDirPath(store.profilesDirPath(), QStringLiteral("Broken"), QStringLiteral("3333cccc"));
+    ShortcutWriteSpec badSpec;
+    badSpec.targetExe = QStringLiteral(R"(C:\NonExistentDir_99999\missing.exe)");
+    badSpec.arguments = QStringLiteral("--user-data-dir=\"%1\"").arg(rollbackDir);
+    QVERIFY(!svc.createShortcutItem(&cfg, defaultGroupId(), QStringLiteral("Broken"), QString(), badSpec).ok);
+    QVERIFY(!QDir(rollbackDir).exists());
+
+    // 5. Updating a shortcut to a new internal dir creates that directory
+    const QString internalDir3 = StateStore::buildProfileDirPath(store.profilesDirPath(), QStringLiteral("Switched"), QStringLiteral("4444dddd"));
+    spec3.arguments = QStringLiteral("--user-data-dir=\"%1\"").arg(internalDir3);
+    QVERIFY(svc.updateShortcutItem(&cfg, id3, defaultGroupId(), QStringLiteral("Switched"), QString(), spec3).ok);
+    QVERIFY(QDir(internalDir3).exists());
+
+    // 6. Deleting shortcut with deleteInternalProfileDir=false preserves internal directory
+    QVERIFY(svc.deleteShortcutItem(&cfg, id3, false).ok);
+    QVERIFY(QDir(internalDir3).exists());
+
+    // 7. Shared internal profile directory is NOT deleted while another shortcut still references it
+    QString id1Clone;
+    QVERIFY(svc.createShortcutItem(&cfg, defaultGroupId(), QStringLiteral("Work Clone"), QString(), spec1, &id1Clone).ok);
+    QVERIFY(svc.deleteShortcutItem(&cfg, id1, true).ok);
+    QVERIFY(QDir(internalDir1).exists());
+    QVERIFY(QFile::exists(QDir(internalDir1).filePath(QStringLiteral("Preferences"))));
+
+    // Once the last shortcut referencing internalDir1 is deleted with cleanup=true, folder is removed
+    QVERIFY(svc.deleteShortcutItem(&cfg, id1Clone, true).ok);
+    QVERIFY(!QDir(internalDir1).exists());
+
+    // 8. Group cascade delete removes exclusive internal dirs and keeps dirs shared outside the group
+    QString grpId;
+    QVERIFY(svc.createGroup(&cfg, QStringLiteral("TempGroup"), QString(), &grpId).ok);
+    const QString grpExclusiveDir = StateStore::buildProfileDirPath(store.profilesDirPath(), QStringLiteral("GrpOnly"), QStringLiteral("5555eeee"));
+    ShortcutWriteSpec grpSpec1;
+    grpSpec1.targetExe = exe;
+    grpSpec1.arguments = QStringLiteral("--user-data-dir=\"%1\"").arg(grpExclusiveDir);
+    QVERIFY(svc.createShortcutItem(&cfg, grpId, QStringLiteral("GrpOnly"), QString(), grpSpec1).ok);
+    QVERIFY(QDir(grpExclusiveDir).exists());
+
+    // Also add a shortcut in grpId sharing internalDir2 (which id2 in default group still uses)
+    QVERIFY(svc.createShortcutItem(&cfg, grpId, QStringLiteral("SharedWithDefault"), QString(), spec2).ok);
+
+    QVERIFY(svc.deleteGroup(&cfg, grpId, true, true).ok);
+    QVERIFY(!QDir(grpExclusiveDir).exists());
+    QVERIFY(QDir(internalDir2).exists());
+}
+
+void CoreTest::testDefaultBrowserMatchingAndFallback()
+{
+    QList<InstalledBrowser> browsers;
+    browsers.append({ QStringLiteral("Firefox"),
+                      QStringLiteral(R"(C:\Program Files\Mozilla Firefox\firefox.exe)"),
+                      BrowserFamily::Firefox,
+                      { QStringLiteral("FirefoxURL-ABC") } });
+    browsers.append({ QStringLiteral("Google Chrome"),
+                      QStringLiteral(R"(C:\Program Files\Google\Chrome\Application\chrome.exe)"),
+                      BrowserFamily::Chromium,
+                      { QStringLiteral("ChromeHTML") } });
+    browsers.append({ QStringLiteral("Microsoft Edge"),
+                      QStringLiteral(R"(C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe)"),
+                      BrowserFamily::Chromium,
+                      {} });
+    browsers.append({ QStringLiteral("Vivaldi"),
+                      QStringLiteral(R"(D:\Users\Me\AppData\Local\Vivaldi\Application\vivaldi.exe)"),
+                      BrowserFamily::Chromium,
+                      {} });
+
+    // 1. Match via urlProgIds even when HKCU effective command is redirected to another browser
+    {
+        MockRegistryBackend reg;
+        reg.urlChoices.insert(QStringLiteral("https"), { QStringLiteral("ChromeHTML"), QStringLiteral("UserChoice") });
+        reg.setHkcuDefaultValue(
+            QStringLiteral(R"(Software\Classes\ChromeHTML\shell\open\command)"),
+            QStringLiteral(R"("C:\Program Files\Mozilla Firefox\firefox.exe" -url "%1")"),
+            QStringLiteral("String"),
+            nullptr);
+
+        bool matched = false;
+        QCOMPARE(BrowserDiscovery::findDefaultBrowserIndex(browsers, &reg, &matched), 1);
+        QVERIFY(matched);
+    }
+
+    // 2. Match via HKLM command when urlProgIds is empty
+    {
+        MockRegistryBackend reg;
+        reg.urlChoices.insert(QStringLiteral("https"), { QStringLiteral("MSEdgeHTM"), QStringLiteral("UserChoiceLatest\\ProgId") });
+        reg.hklmCommands.insert(QStringLiteral("msedgehtm"),
+                                QStringLiteral(R"("C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --single-argument %1)"));
+
+        bool matched = false;
+        QCOMPARE(BrowserDiscovery::findDefaultBrowserIndex(browsers, &reg, &matched), 2);
+        QVERIFY(matched);
+    }
+
+    // 3. Match via effective command for per-user install without HKLM entry
+    {
+        MockRegistryBackend reg;
+        reg.urlChoices.insert(QStringLiteral("https"), { QStringLiteral("VivaldiHTM"), QStringLiteral("UserChoice") });
+        reg.setHkcuDefaultValue(
+            QStringLiteral(R"(Software\Classes\VivaldiHTM\shell\open\command)"),
+            QStringLiteral(R"("D:\Users\Me\AppData\Local\Vivaldi\Application\vivaldi.exe" --single-argument %1)"),
+            QStringLiteral("String"),
+            nullptr);
+
+        bool matched = false;
+        QCOMPARE(BrowserDiscovery::findDefaultBrowserIndex(browsers, &reg, &matched), 3);
+        QVERIFY(matched);
+    }
+
+    // 4. Fallback from missing https to http
+    {
+        MockRegistryBackend reg;
+        reg.urlChoices.insert(QStringLiteral("http"), { QStringLiteral("FirefoxURL-ABC"), QStringLiteral("UserChoice") });
+
+        bool matched = false;
+        QCOMPARE(BrowserDiscovery::findDefaultBrowserIndex(browsers, &reg, &matched), 0);
+        QVERIFY(matched);
+    }
+
+    // 5. Fallback to first browser (index 0) when default browser is AppX or unavailable
+    {
+        MockRegistryBackend reg;
+        reg.urlChoices.insert(QStringLiteral("https"), { QStringLiteral("AppXq0fevzme2pys62n3e0fbqa7peapykr8v"), QStringLiteral("UserChoice") });
+        bool matched = true;
+        QCOMPARE(BrowserDiscovery::findDefaultBrowserIndex(browsers, &reg, &matched), 0);
+        QVERIFY(!matched);
+
+        MockRegistryBackend emptyReg;
+        matched = true;
+        QCOMPARE(BrowserDiscovery::findDefaultBrowserIndex(browsers, &emptyReg, &matched), 0);
+        QVERIFY(!matched);
+    }
+
+    // 6. Empty installed browser list returns -1
+    {
+        MockRegistryBackend reg;
+        bool matched = true;
+        QCOMPARE(BrowserDiscovery::findDefaultBrowserIndex({}, &reg, &matched), -1);
+        QVERIFY(!matched);
+    }
 }
 
 void CoreTest::testLanguageResolverAndQmTranslations()
@@ -908,6 +1137,9 @@ void CoreTest::testLanguageResolverAndQmTranslations()
         QVERIFY(!tr.translate("Core", "Default Group").isEmpty());
         QVERIFY(!tr.translate("MainWindow", "Launch Active Browser").isEmpty());
         QVERIFY(!tr.translate("MainWindow", "Import Shortcut").isEmpty());
+        QVERIFY(!tr.translate("MainWindow", "Also delete built-in profile data folder (%1)").isEmpty());
+        QVERIFY(!tr.translate("ShortcutEditorDialog", "Advanced Settings").isEmpty());
+        QVERIFY(!tr.translate("ShortcutEditorDialog", "Use Built-in").isEmpty());
         QVERIFY(!tr.translate("ShortcutItemDelegate", "Active").isEmpty());
     }
 }

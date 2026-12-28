@@ -8,10 +8,37 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QSet>
 #include <QUuid>
 
 namespace {
+
+QString sanitizeProfileDirStem(const QString &raw)
+{
+    QString s = raw.trimmed();
+    static const QRegularExpression badChars(QStringLiteral(R"([\\/:*?"<>|\x00-\x1F\s]+)"));
+    s.replace(badChars, QStringLiteral("_"));
+    while (s.startsWith(QLatin1Char('_')) || s.startsWith(QLatin1Char('.'))) {
+        s.remove(0, 1);
+    }
+    while (s.endsWith(QLatin1Char('_')) || s.endsWith(QLatin1Char('.'))) {
+        s.chop(1);
+    }
+    if (s.size() > 32) {
+        s = s.left(32);
+        while (s.endsWith(QLatin1Char('_')) || s.endsWith(QLatin1Char('.'))) {
+            s.chop(1);
+        }
+    }
+    static const QRegularExpression reservedRe(
+        QStringLiteral(R"(^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$)"),
+        QRegularExpression::CaseInsensitiveOption);
+    if (s.isEmpty() || reservedRe.match(s).hasMatch()) {
+        s = QStringLiteral("profile");
+    }
+    return s;
+}
 
 QByteArray stripUtf8Bom(QByteArray data)
 {
@@ -185,9 +212,64 @@ void StateStore::normalizeConfig(AppConfig *config)
     }
 }
 
+QString StateStore::buildProfileDirPath(const QString &profilesBaseDir,
+                                        const QString &displayName,
+                                        const QString &token)
+{
+    const QString cleanBase = profilesBaseDir.trimmed();
+    if (cleanBase.isEmpty()) {
+        return {};
+    }
+
+    QString suffix = token.trimmed().toLower();
+    static const QRegularExpression nonAlnumRe(QStringLiteral(R"([^a-z0-9])"));
+    suffix.remove(nonAlnumRe);
+    if (suffix.isEmpty()) {
+        suffix = QUuid::createUuid().toString(QUuid::Id128).left(8);
+    } else if (suffix.size() > 16) {
+        suffix = suffix.left(16);
+    }
+
+    const QString folderName = QStringLiteral("%1_%2").arg(sanitizeProfileDirStem(displayName), suffix);
+    return QDir::toNativeSeparators(QDir::cleanPath(QDir(cleanBase).filePath(folderName)));
+}
+
+bool StateStore::isPathWithinProfilesDir(const QString &path, const QString &profilesBaseDir)
+{
+    const QString trimmedPath = path.trimmed();
+    const QString trimmedBase = profilesBaseDir.trimmed();
+    if (trimmedPath.isEmpty() || trimmedBase.isEmpty()) {
+        return false;
+    }
+
+    const QFileInfo pathFi(trimmedPath);
+    const QFileInfo baseFi(trimmedBase);
+    if (!pathFi.isAbsolute() || !baseFi.isAbsolute()) {
+        return false;
+    }
+
+    QString normBase = QDir::fromNativeSeparators(QDir::cleanPath(baseFi.absoluteFilePath())).toLower();
+    QString normPath = QDir::fromNativeSeparators(QDir::cleanPath(pathFi.absoluteFilePath())).toLower();
+    while (normBase.endsWith(QLatin1Char('/'))) {
+        normBase.chop(1);
+    }
+    while (normPath.endsWith(QLatin1Char('/'))) {
+        normPath.chop(1);
+    }
+    if (normBase.isEmpty() || normPath.size() <= normBase.size()) {
+        return false;
+    }
+    return normPath.startsWith(normBase + QLatin1Char('/'));
+}
+
 QString StateStore::shortcutsDirPath() const
 {
     return QDir::toNativeSeparators(QDir(m_dataDir).filePath(QStringLiteral("shortcuts")));
+}
+
+QString StateStore::profilesDirPath() const
+{
+    return QDir::toNativeSeparators(QDir(m_dataDir).filePath(QStringLiteral("profiles")));
 }
 
 QString StateStore::stateFilePath() const
@@ -213,6 +295,26 @@ bool StateStore::ensureShortcutsDir(QString *outError) const
         return false;
     }
     return true;
+}
+
+bool StateStore::ensureProfilesDir(QString *outError) const
+{
+    QDir dir(profilesDirPath());
+    if (dir.exists()) {
+        return true;
+    }
+    if (!dir.mkpath(QStringLiteral("."))) {
+        if (outError) {
+            *outError = QCoreApplication::translate("Core", "Unable to create built-in profile data directory: %1").arg(profilesDirPath());
+        }
+        return false;
+    }
+    return true;
+}
+
+bool StateStore::isInternalProfilePath(const QString &path) const
+{
+    return isPathWithinProfilesDir(path, profilesDirPath());
 }
 
 QString StateStore::peekLanguagePreference() const

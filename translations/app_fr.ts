@@ -375,6 +375,26 @@
       <source>Config file format is invalid %1: %2</source>
       <translation>Format de fichier de configuration invalide %1 : %2</translation>
     </message>
+    <message>
+      <source>Unable to create built-in profile data directory: %1</source>
+      <translation>Impossible de créer le dossier de profil intégré : %1</translation>
+    </message>
+    <message>
+      <source>Deleted group "%1" and %2 shortcut(s); removed %3 built-in profile folder(s), %4 could not be fully removed (close the browser first).</source>
+      <translation>Groupe « %1 » et %2 raccourci(s) supprimés ; %3 dossier(s) de profil intégré(s) supprimé(s), %4 n'ont pas pu être entièrement supprimés (fermez d'abord le navigateur).</translation>
+    </message>
+    <message>
+      <source>Deleted group "%1", %2 shortcut(s), and %3 built-in profile folder(s).</source>
+      <translation>Groupe « %1 », %2 raccourci(s) et %3 dossier(s) de profil intégré(s) supprimés.</translation>
+    </message>
+    <message>
+      <source>Deleted shortcut "%1" and its built-in profile data folder.</source>
+      <translation>Raccourci « %1 » et son dossier de profil intégré supprimés.</translation>
+    </message>
+    <message>
+      <source>Deleted shortcut "%1", but could not fully remove built-in profile folder (close the browser first): %2</source>
+      <translation>Raccourci « %1 » supprimé, mais impossible de supprimer entièrement le dossier de profil intégré (fermez d'abord le navigateur) : %2</translation>
+    </message>
   </context>
   <context>
     <name>GroupEditorDialog</name>
@@ -1025,6 +1045,14 @@ Supprimer la substitution HKCU pour revenir aux paramètres par défaut ?</trans
       <source>Right-click the tray icon to quickly switch default browser by group.</source>
       <translation>Faites un clic droit sur l'icône pour changer rapidement de navigateur par groupe.</translation>
     </message>
+    <message>
+      <source>Also delete built-in profile data folder(s) when deleting shortcuts (%1)</source>
+      <translation>Supprimer également le(s) dossier(s) de profil intégré(s) lors de la suppression des raccourcis (%1)</translation>
+    </message>
+    <message>
+      <source>Also delete built-in profile data folder (%1)</source>
+      <translation>Supprimer également le dossier de profil intégré (%1)</translation>
+    </message>
   </context>
   <context>
     <name>ShortcutEditorDialog</name>
@@ -1155,6 +1183,62 @@ Supprimer la substitution HKCU pour revenir aux paramètres par défaut ?</trans
     <message>
       <source>Valid configuration (detected: %1). Saving will create a real .lnk file in the built-in library.</source>
       <translation>Configuration valide (détecté : %1). L'enregistrement créera un fichier .lnk dans la bibliothèque interne.</translation>
+    </message>
+    <message>
+      <source>[Default]</source>
+      <translation>[Par défaut]</translation>
+    </message>
+    <message>
+      <source>No installed desktop browsers detected</source>
+      <translation>Aucun navigateur de bureau installé détecté</translation>
+    </message>
+    <message>
+      <source>Custom executable (configured in Advanced Settings)</source>
+      <translation>Exécutable personnalisé (configuré dans les paramètres avancés)</translation>
+    </message>
+    <message>
+      <source>Advanced Settings</source>
+      <translation>Paramètres avancés</translation>
+    </message>
+    <message>
+      <source>Use Built-in</source>
+      <translation>Utiliser interne</translation>
+    </message>
+    <message>
+      <source>Empty: uses browser's default profile (no separate data folder)</source>
+      <translation>Vide : utilise le profil par défaut du navigateur (sans dossier séparé)</translation>
+    </message>
+    <message>
+      <source>Built-in profile folder (already exists)</source>
+      <translation>Dossier de profil intégré (existe déjà)</translation>
+    </message>
+    <message>
+      <source>Built-in profile folder (created automatically on save)</source>
+      <translation>Dossier de profil intégré (créé automatiquement à l'enregistrement)</translation>
+    </message>
+    <message>
+      <source>External profile folder</source>
+      <translation>Dossier de profil externe</translation>
+    </message>
+    <message>
+      <source>Default profile</source>
+      <translation>Profil par défaut</translation>
+    </message>
+    <message>
+      <source>Built-in dir</source>
+      <translation>Dossier intégré</translation>
+    </message>
+    <message>
+      <source>External dir</source>
+      <translation>Dossier externe</translation>
+    </message>
+    <message>
+      <source>Custom icon</source>
+      <translation>Icône personnalisée</translation>
+    </message>
+    <message>
+      <source>Profile data directory path cannot contain quotes.</source>
+      <translation>Le chemin du dossier de données de profil ne peut pas contenir de guillemets.</translation>
     </message>
   </context>
   <context>
