@@ -48,7 +48,7 @@ New-Item -ItemType Directory -Path $BuildDir -Force | Out-Null
 
 Push-Location $BuildDir
 try {
-    & $qmakeCmd.Source (Join-Path $ProjectRoot 'DefaultBrowserSwitcher.pro') -spec win32-g++
+    & $qmakeCmd.Source (Join-Path $ProjectRoot 'BrowSwitch.pro') -spec win32-g++
     if ($LASTEXITCODE -ne 0) { throw "qmake failed with exit code $LASTEXITCODE" }
 
     & $makeExe release -j8
@@ -57,7 +57,7 @@ try {
     Pop-Location
 }
 
-$ReleaseExe = Join-Path $BuildDir 'src\app\release\DefaultBrowserSwitcher.exe'
+$ReleaseExe = Join-Path $BuildDir 'src\app\release\BrowSwitch.exe'
 if (-not (Test-Path -LiteralPath $ReleaseExe -PathType Leaf)) {
     throw "Release executable not found: $ReleaseExe"
 }
@@ -67,7 +67,7 @@ if (Test-Path -LiteralPath $DistDir) {
 }
 New-Item -ItemType Directory -Path $DistDir -Force | Out-Null
 
-$DistExe = Join-Path $DistDir 'DefaultBrowserSwitcher.exe'
+$DistExe = Join-Path $DistDir 'BrowSwitch.exe'
 Copy-Item -LiteralPath $ReleaseExe -Destination $DistExe -Force
 
 & $windeployqtExe --release --no-translations --no-opengl-sw --dir $DistDir $DistExe
@@ -101,7 +101,7 @@ if ($CreateZip) {
     }
     New-Item -ItemType Directory -Path $ArtifactsDir -Force | Out-Null
 
-    $StageDir = Join-Path $ArtifactsDir "DefaultBrowserSwitcher-v$Version-win64"
+    $StageDir = Join-Path $ArtifactsDir "BrowSwitch-v$Version-win64"
     Copy-Item -LiteralPath $DistDir -Destination $StageDir -Recurse -Force
     foreach ($doc in @('LICENSE', 'README.md')) {
         $docPath = Join-Path $ProjectRoot $doc
@@ -110,7 +110,7 @@ if ($CreateZip) {
         }
     }
 
-    $ZipName = "DefaultBrowserSwitcher-v$Version-win64-portable.zip"
+    $ZipName = "BrowSwitch-v$Version-win64-portable.zip"
     $ZipPath = Join-Path $ArtifactsDir $ZipName
     Compress-Archive -Path $StageDir -DestinationPath $ZipPath -CompressionLevel Optimal -Force
     Remove-Item -LiteralPath $StageDir -Recurse -Force

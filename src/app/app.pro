@@ -1,6 +1,6 @@
 QT += core gui widgets
 TEMPLATE = app
-TARGET = DefaultBrowserSwitcher
+TARGET = BrowSwitch
 CONFIG += c++17 windows
 
 QMAKE_CXXFLAGS += -finput-charset=UTF-8 -fexec-charset=UTF-8 -Wall -Wextra

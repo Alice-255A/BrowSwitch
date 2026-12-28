@@ -18,6 +18,8 @@ object_script.*
 # Personal runtime data & local shortcuts (NEVER commit)
 shortcuts/
 profiles/
+browswitch.config.json
+browswitch.state.json
 browser-switcher.config.json
 chrome-default.config.json
 chrome-default.state.json

@@ -8,27 +8,27 @@
   <strong>Español</strong>
 </p>
 
-# Default Browser Switcher
+# BrowSwitch
 
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-0078D6?style=flat-square)
 ![Framework](https://img.shields.io/badge/UI-Qt%206%20(C%2B%2B17)-41CD52?style=flat-square)
 ![Languages](https://img.shields.io/badge/Languages-7%20(incl.%20RTL)-2563EB?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-0F172A?style=flat-square)
 
-Aplicación de escritorio nativa para Windows desarrollada en C++17 y Qt 6 que permite cambiar el navegador HTTP/HTTPS predeterminado mediante accesos directos gestionados (`.lnk`) — incluidos múltiples perfiles de Chromium (`--user-data-dir` / `--profile-directory`), Firefox (`-P` / `-profile`) y cualquier navegador de escritorio — **sin permisos de administrador** y **sin modificar los hashes `UserChoice` de Windows**.
+**BrowSwitch** (en chino: **浏览器快切**) es una aplicación de escritorio nativa y ligera para Windows desarrollada en C++17 y Qt 6 que permite cambiar rápidamente el navegador HTTP/HTTPS predeterminado mediante accesos directos gestionados (`.lnk`) — incluidos múltiples perfiles de Chromium (`--user-data-dir` / `--profile-directory`), Firefox (`-P` / `-profile`) y cualquier navegador de escritorio — **sin permisos de administrador** y **sin modificar los hashes `UserChoice` de Windows**.
 
 <p align="center">
-  <img src="images/preview-en.png" alt="Vista previa de Default Browser Switcher" width="880">
+  <img src="images/preview-en.png" alt="Vista previa de BrowSwitch" width="880">
 </p>
 
 ---
 
 ## Características principales
 
-- **Biblioteca integrada de accesos directos**: Gestiona los archivos `.lnk` importados o creados en un directorio interno (`shortcuts/`), independiente del Escritorio.
+- **Biblioteca integrada de accesos directos y perfiles**: Gestiona los archivos `.lnk` importados o creados en un directorio interno (`shortcuts/`), independiente del Escritorio, y permite crear carpetas de datos aisladas dentro de `profiles/` con limpieza opcional y segura al eliminar elementos o grupos.
 - **Grupos y notas**: Organiza los accesos directos por categorías con notas opcionales por grupo y por elemento; las notas vacías se ocultan automáticamente.
 - **Nombres personalizados y renombrado en línea**: Desvincula el nombre visible del archivo `.lnk` y haz doble clic sobre el título para renombrar directamente en el sitio.
-- **Creador integrado de accesos directos**: Detecta navegadores instalados automáticamente, sincroniza `--user-data-dir` / `-profile` en ambos sentidos, permite elegir iconos y muestra en vivo el comando HKCU.
+- **Creador integrado simplificado**: Detecta navegadores instalados automáticamente y preselecciona tu navegador predeterminado de Windows en **Selección rápida**; despliega **Configuración avanzada** para personalizar ejecutable, carpeta de perfil integrada o externa (sincronizada en ambos sentidos con `--user-data-dir` / `-profile`), argumentos, icono y vista previa en vivo del comando HKCU.
 - **Redirección HKCU sin administrador (compatible con Windows 11 24H2)**: Modifica solo `HKCU\Software\Classes\<ProgId>\shell\open\command`, respalda el estado anterior y permite restaurar con un clic.
 - **Comprobaciones de seguridad**: Detecta controladores Store AppX, bloqueos `DelegateExecute`, anulaciones externas no gestionadas y alteraciones del estado.
 - **Cambio rápido desde la bandeja del sistema**: Opción de minimizar a la bandeja con menú agrupado.
@@ -38,9 +38,9 @@ Aplicación de escritorio nativa para Windows desarrollada en C++17 y Qt 6 que p
 
 ## Inicio rápido (versión portátil)
 
-1. Descarga `DefaultBrowserSwitcher-v1.1.0-win64-portable.zip` desde [GitHub Releases](https://github.com/Alice-255A/DefaultBrowserSwitcher/releases).
+1. Descarga `BrowSwitch-v1.1.0-win64-portable.zip` desde [GitHub Releases](https://github.com/Alice-255A/BrowSwitch/releases).
 2. Verifica opcionalmente la suma SHA-256 con `SHA256SUMS.txt` y descomprime el archivo.
-3. Ejecuta `DefaultBrowserSwitcher.exe`.
+3. Ejecuta `BrowSwitch.exe`.
 4. Haz clic en **+ Nuevo acceso directo** o **Importar acceso directo** (o arrastra archivos `.lnk` a la ventana) y luego pulsa **Establecer como predeterminado**.
 5. Pulsa **Restaurar predeterminado** en cualquier momento para revertir limpiamente la anulación HKCU.
 
@@ -48,9 +48,9 @@ Aplicación de escritorio nativa para Windows desarrollada en C++17 y Qt 6 que p
 
 ## Cómo funciona
 
-1. Lee los `ProgId` predeterminados activos para `http` y `https` (por ejemplo, `ChromeHTML`, `MSEdgeHTM`, `FirefoxURL-...`).
+1. **BrowSwitch** lee los `ProgId` predeterminados activos para `http` y `https` (por ejemplo, `ChromeHTML`, `MSEdgeHTM`, `FirefoxURL-...`).
 2. Comprueba que el controlador sea un navegador de escritorio clásico (no un protocolo AppX ni bloqueado por `DelegateExecute`).
-3. Guarda una copia de seguridad de `HKCU\Software\Classes\<ProgId>\shell\open\command` en `chrome-default.state.json`.
+3. Guarda una copia de seguridad de `HKCU\Software\Classes\<ProgId>\shell\open\command` en `browswitch.state.json` (con compatibilidad automática para leer y limpiar archivos heredados `chrome-default.state.json` y `browser-switcher.config.json`).
 4. Escribe el comando según el motor del navegador:
    - **Chromium**: `"<exe>" <args> --single-argument %1`
    - **Firefox / Gecko**: `"<exe>" <args> -url "%1"`
@@ -88,7 +88,7 @@ $env:PATH = "$env:MINGW_BIN;$env:QT6_MINGW_ROOT\bin;" + $env:PATH
 
 | Opción | Descripción |
 | --- | --- |
-| `--data-dir <directory>` | Define el directorio de configuración, estado y biblioteca `.lnk`. |
+| `--data-dir <directory>` | Define el directorio donde se guardan `browswitch.config.json`, `browswitch.state.json`, `shortcuts/` y `profiles/`. |
 | `--lang <code>` | Sobrescribe temporalmente el idioma (`auto`, `en`, `zh_CN`, `zh_TW`, `ar`, `fr`, `ru`, `es`). |
 | `--smoke` | Modo de verificación rápida: inicializa la interfaz y sale automáticamente. |
 | `--screenshot <file>` | Guarda una captura PNG de la ventana principal y sale. |

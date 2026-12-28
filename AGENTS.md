@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本文件规定在本仓库（`DefaultBrowserSwitcher`）中进行开发、构建、提交与发布时必须遵守的工程约束。
+本文件规定在本仓库（`BrowSwitch` / 浏览器快切）中进行开发、构建、提交与发布时必须遵守的工程约束。
 
 ---
 
@@ -11,16 +11,17 @@
      ```powershell
      .\scripts\deploy.ps1 -QtRoot "D:\RUANJIAN\QT6\6.8.3\mingw_64" -MingwBin "D:\RUANJIAN\QT6\Tools\mingw1310_64\bin"
      ```
-   - 执行 `deploy.ps1` 前须检查 `dist/` 内是否混有用户的个人运行时文件（如 `shortcuts/`、`profiles/`、`browser-switcher.config.json`、`chrome-default.state.json`），避免误删个人数据。
-   - 更新 `dist/` 后，必须对 `dist\DefaultBrowserSwitcher.exe` 执行离屏冒烟验证：
+   - 执行 `deploy.ps1` 前须检查 `dist/` 内是否混有用户的个人运行时文件（如 `shortcuts/`、`profiles/`、`browswitch.config.json`、`browswitch.state.json` 及旧版 `browser-switcher.config.json`、`chrome-default.state.json`），避免误删个人数据。
+   - 更新 `dist/` 后，必须对 `dist\BrowSwitch.exe` 执行离屏冒烟验证（`dist\platforms\` 仅打包 `qwindows.dll`，离屏模式须指向 Qt SDK 插件目录以加载 `qoffscreen.dll`）：
      ```powershell
      $env:QT_QPA_PLATFORM = 'offscreen'
-     .\dist\DefaultBrowserSwitcher.exe --smoke
+     $env:QT_PLUGIN_PATH = 'D:\RUANJIAN\QT6\6.8.3\mingw_64\plugins'
+     (Start-Process -FilePath .\dist\BrowSwitch.exe -ArgumentList '--smoke' -Wait -PassThru).ExitCode
      ```
 
 2. **每轮更改必须提交仓库**
    - 每轮改动在完成测试、`dist/` 更新和验证后，**必须将本次有效更改提交到 Git 仓库**（`git add` + `git commit`，并同步推送至远端分支 `origin/main`）。
-   - 提交前必须检查 `git status` 与 `git diff --stat`，严禁将个人运行时数据、临时脚本或构建目录提交进仓库（`.gitignore` 已忽略 `build-debug/`、`build-release/`、`dist/`、`release-artifacts/`、`shortcuts/`、`profiles/`、`browser-switcher.config.json`、`chrome-default.state.json`）。
+   - 提交前必须检查 `git status` 与 `git diff --stat`，严禁将个人运行时数据、临时脚本或构建目录提交进仓库（`.gitignore` 已忽略 `build-debug/`、`build-release/`、`dist/`、`release-artifacts/`、`shortcuts/`、`profiles/`、`browswitch.config.json`、`browswitch.state.json`、`browser-switcher.config.json`、`chrome-default.state.json`）。
    - 提交信息应清晰概括本次功能/修复范围，避免模糊无意义的 commit message。
 
 3. **仅在用户明确允许时才可上传新的 Release**
@@ -57,5 +58,5 @@
 ### 每轮标准交付检查清单
 1. 如涉及文案变更：运行 `scripts/build_translations.ps1` 编译全部 6 份 `.qm`。
 2. 编译并运行单元测试：`tst_core.exe` 全部用例 `PASS`（0 failed），编译期 `-Wall -Wextra` 零警告。
-3. 运行 `scripts/deploy.ps1` 同步更新 `dist/`，并通过 `dist\DefaultBrowserSwitcher.exe --smoke` 冒烟验证。
+3. 运行 `scripts/deploy.ps1` 同步更新 `dist/`，并通过 `dist\BrowSwitch.exe --smoke` 冒烟验证。
 4. 检查 `git status`，按规范提交并推送仓库；**不创建标签、不上传 Release**（除非本轮获得用户明确许可）。

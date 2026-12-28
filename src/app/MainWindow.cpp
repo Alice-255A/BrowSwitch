@@ -817,7 +817,7 @@ void MainWindow::onLanguageButtonClicked()
 void MainWindow::retranslateUi()
 {
     setLayoutDirection(qApp->layoutDirection());
-    setWindowTitle(tr("Default Browser Shortcut Switcher"));
+    setWindowTitle(tr("BrowSwitch"));
 
     m_launchActiveBtn->setText(tr("Launch Active Browser"));
     m_launchActiveBtn->setToolTip(tr("Launch the currently active default browser (right-click to edit URL)"));
@@ -966,7 +966,7 @@ void MainWindow::setupTray()
 
     m_trayMenu = new QMenu(this);
     m_trayIcon = new QSystemTrayIcon(IconHelper::appBadgeIcon(), this);
-    m_trayIcon->setToolTip(tr("Default Browser Shortcut Switcher"));
+    m_trayIcon->setToolTip(tr("BrowSwitch"));
     m_trayIcon->setContextMenu(m_trayMenu);
     connect(m_trayIcon, &QSystemTrayIcon::activated, this, &MainWindow::onTrayActivated);
     m_trayIcon->show();
@@ -1408,7 +1408,7 @@ void MainWindow::rebuildTrayMenu()
     });
 
     m_trayIcon->setToolTip(m_status.matchedShortcutName.isEmpty()
-                               ? tr("Default Browser Shortcut Switcher")
+                               ? tr("BrowSwitch")
                                : tr("Default Browser: %1").arg(m_status.matchedShortcutName));
 }
 

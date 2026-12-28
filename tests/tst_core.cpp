@@ -226,6 +226,7 @@ private slots:
     void testCommandBuilderFirefoxAndGeneric();
     void testCommandEquivalenceAndProfileHints();
     void testStateStoreLegacyPs1Compatibility();
+    void testStateStoreLegacyFileFallbackAndCleanup();
     void testServiceApplyReapplyAndRevert();
     void testServiceRestoreExistingExpandString();
     void testServiceBlockingHandlers();
@@ -381,6 +382,105 @@ void CoreTest::testStateStoreLegacyPs1Compatibility()
     QCOMPARE(loaded.overrides[0].createdKeys.size(), 4);
     QVERIFY(!loaded.overrides[0].commandKeyExisted);
     QVERIFY(!loaded.overrides[0].previousValueExists);
+}
+
+void CoreTest::testStateStoreLegacyFileFallbackAndCleanup()
+{
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+
+    // 1. resolveDataDir recognizes both new browswitch.* and legacy filenames
+    QDir rootDir(tmp.path());
+    QVERIFY(rootDir.mkpath(QStringLiteral("legacy_app")));
+    QVERIFY(rootDir.mkpath(QStringLiteral("new_app")));
+    const QString legacyAppDir = rootDir.filePath(QStringLiteral("legacy_app"));
+    const QString newAppDir = rootDir.filePath(QStringLiteral("new_app"));
+
+    {
+        QFile lf(QDir(legacyAppDir).filePath(QStringLiteral("browser-switcher.config.json")));
+        QVERIFY(lf.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        lf.write(R"({"Language":"zh_CN","TestUrl":"https://legacy.example"})");
+        lf.close();
+    }
+    QCOMPARE(StateStore::resolveDataDir(legacyAppDir), QDir::toNativeSeparators(QDir::cleanPath(legacyAppDir)));
+
+    {
+        QFile nf(QDir(newAppDir).filePath(QStringLiteral("browswitch.config.json")));
+        QVERIFY(nf.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        nf.write(R"({"Language":"fr"})");
+        nf.close();
+    }
+    QCOMPARE(StateStore::resolveDataDir(newAppDir), QDir::toNativeSeparators(QDir::cleanPath(newAppDir)));
+
+    // 2. Config fallback from legacy browser-switcher.config.json -> migrates on saveConfig
+    StateStore store(legacyAppDir);
+    QVERIFY(store.configFilePath().endsWith(QStringLiteral("browswitch.config.json")));
+    QVERIFY(store.stateFilePath().endsWith(QStringLiteral("browswitch.state.json")));
+    QCOMPARE(store.peekLanguagePreference(), QStringLiteral("zh_CN"));
+
+    AppConfig cfg;
+    QString err;
+    QVERIFY2(store.loadConfig(&cfg, &err), qPrintable(err));
+    QCOMPARE(cfg.language, QStringLiteral("zh_CN"));
+    QCOMPARE(cfg.testUrl, QStringLiteral("https://legacy.example"));
+
+    cfg.language = QStringLiteral("zh_TW");
+    cfg.testUrl = QStringLiteral("https://browswitch.example");
+    QVERIFY2(store.saveConfig(cfg, &err), qPrintable(err));
+    QVERIFY(QFileInfo::exists(store.configFilePath()));
+    QCOMPARE(store.peekLanguagePreference(), QStringLiteral("zh_TW"));
+
+    AppConfig reloadedCfg;
+    QVERIFY2(store.loadConfig(&reloadedCfg, &err), qPrintable(err));
+    QCOMPARE(reloadedCfg.language, QStringLiteral("zh_TW"));
+    QCOMPARE(reloadedCfg.testUrl, QStringLiteral("https://browswitch.example"));
+
+    // 3. State fallback from legacy chrome-default.state.json + cleanup on saveState / removeState
+    const QByteArray bom("\xEF\xBB\xBF", 3);
+    const QByteArray legacyStateJson = R"({
+    "AppliedAt": "2026-12-20T10:00:00+08:00",
+    "ShortcutName": "Legacy Profile",
+    "Overrides": [
+        {
+            "ProgId": "ChromeHTML",
+            "RelativeKey": "Software\\Classes\\ChromeHTML\\shell\\open\\command",
+            "CommandKeyExisted": false,
+            "PreviousValueExists": false,
+            "CreatedKeys": ["Software\\Classes\\ChromeHTML"],
+            "GeneratedCommand": "\"C:\\Chrome\\chrome.exe\" --single-argument %1"
+        }
+    ]
+})";
+    {
+        QFile sf(store.legacyStateFilePath());
+        QVERIFY(sf.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        sf.write(bom + legacyStateJson);
+        sf.close();
+    }
+
+    OverrideState loadedState;
+    QVERIFY2(store.loadState(&loadedState, &err), qPrintable(err));
+    QVERIFY(loadedState.present);
+    QCOMPARE(loadedState.shortcutName, QStringLiteral("Legacy Profile"));
+    QCOMPARE(loadedState.overrides.size(), 1);
+
+    // saveState writes browswitch.state.json and deletes stale legacy chrome-default.state.json
+    loadedState.shortcutName = QStringLiteral("Migrated Profile");
+    QVERIFY2(store.saveState(loadedState, &err), qPrintable(err));
+    QVERIFY(QFileInfo::exists(store.stateFilePath()));
+    QVERIFY(!QFileInfo::exists(store.legacyStateFilePath()));
+
+    // Recreate legacy state alongside new state and verify removeState cleans both
+    {
+        QFile sf(store.legacyStateFilePath());
+        QVERIFY(sf.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        sf.write(legacyStateJson);
+        sf.close();
+    }
+    QVERIFY(QFileInfo::exists(store.legacyStateFilePath()));
+    QVERIFY2(store.removeState(&err), qPrintable(err));
+    QVERIFY(!QFileInfo::exists(store.stateFilePath()));
+    QVERIFY(!QFileInfo::exists(store.legacyStateFilePath()));
 }
 
 void CoreTest::testServiceApplyReapplyAndRevert()
@@ -1135,6 +1235,10 @@ void CoreTest::testLanguageResolverAndQmTranslations()
         QVERIFY2(QFileInfo::exists(qmPath), qPrintable(qmPath));
         QVERIFY2(tr.load(qmPath), qPrintable(qmPath));
         QVERIFY(!tr.translate("Core", "Default Group").isEmpty());
+        const QString expectedTitle = (lang == QStringLiteral("zh_CN"))
+            ? QStringLiteral("浏览器快切")
+            : (lang == QStringLiteral("zh_TW") ? QStringLiteral("瀏覽器快切") : QStringLiteral("BrowSwitch"));
+        QCOMPARE(tr.translate("MainWindow", "BrowSwitch"), expectedTitle);
         QVERIFY(!tr.translate("MainWindow", "Launch Active Browser").isEmpty());
         QVERIFY(!tr.translate("MainWindow", "Import Shortcut").isEmpty());
         QVERIFY(!tr.translate("MainWindow", "Also delete built-in profile data folder (%1)").isEmpty());

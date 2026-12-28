@@ -426,8 +426,8 @@
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Default Browser Shortcut Switcher</source>
-      <translation>默认浏览器快捷方式切换器</translation>
+      <source>BrowSwitch</source>
+      <translation>浏览器快切</translation>
     </message>
     <message>
       <source>Open now: %1</source>

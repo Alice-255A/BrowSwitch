@@ -17,7 +17,7 @@
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("DefaultBrowserSwitcher"));
+    app.setApplicationName(QStringLiteral("BrowSwitch"));
     app.setApplicationVersion(QStringLiteral("1.1.0"));
     app.setWindowIcon(IconHelper::appBadgeIcon());
 
@@ -29,13 +29,13 @@ int main(int argc, char *argv[])
 
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        QStringLiteral("Switch the default Windows browser using built-in browser shortcuts"));
+        QStringLiteral("BrowSwitch - Switch the default Windows browser using built-in browser shortcuts"));
     parser.addHelpOption();
     parser.addVersionOption();
 
     const QCommandLineOption dataDirOpt(
         QStringLiteral("data-dir"),
-        QStringLiteral("Directory for configuration, state, and built-in shortcuts."),
+        QStringLiteral("Directory for configuration, state, built-in shortcuts, and profiles."),
         QStringLiteral("directory"));
     const QCommandLineOption langOpt(
         QStringLiteral("lang"),

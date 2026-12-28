@@ -17,11 +17,11 @@ BEGIN
         BLOCK "080404B0"
         BEGIN
             VALUE "CompanyName", "Alice-255A"
-            VALUE "FileDescription", "Default Browser Shortcut Switcher"
+            VALUE "FileDescription", "BrowSwitch - Fast Default Browser Switcher"
             VALUE "FileVersion", "1.1.0.0"
-            VALUE "InternalName", "DefaultBrowserSwitcher"
-            VALUE "OriginalFilename", "DefaultBrowserSwitcher.exe"
-            VALUE "ProductName", "Default Browser Switcher"
+            VALUE "InternalName", "BrowSwitch"
+            VALUE "OriginalFilename", "BrowSwitch.exe"
+            VALUE "ProductName", "BrowSwitch"
             VALUE "ProductVersion", "1.1.0.0"
         END
     END

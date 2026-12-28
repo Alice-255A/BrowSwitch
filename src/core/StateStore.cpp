@@ -117,7 +117,9 @@ QString StateStore::resolveDataDir(const QString &appDir, const QString &cliOver
     }
 
     const QString cleanAppDir = QDir::cleanPath(appDir);
-    if (QFileInfo::exists(cleanAppDir + QStringLiteral("/chrome-default.state.json"))
+    if (QFileInfo::exists(cleanAppDir + QStringLiteral("/browswitch.state.json"))
+        || QFileInfo::exists(cleanAppDir + QStringLiteral("/browswitch.config.json"))
+        || QFileInfo::exists(cleanAppDir + QStringLiteral("/chrome-default.state.json"))
         || QFileInfo::exists(cleanAppDir + QStringLiteral("/browser-switcher.config.json"))) {
         return QDir::toNativeSeparators(cleanAppDir);
     }
@@ -128,7 +130,8 @@ QString StateStore::resolveDataDir(const QString &appDir, const QString &cliOver
             break;
         }
         const QString candidate = probe.absolutePath();
-        if (QFileInfo::exists(candidate + QStringLiteral("/chrome-default.state.json"))
+        if (QFileInfo::exists(candidate + QStringLiteral("/browswitch.state.json"))
+            || QFileInfo::exists(candidate + QStringLiteral("/chrome-default.state.json"))
             || QFileInfo::exists(candidate + QStringLiteral("/Set-DefaultChrome.ps1"))) {
             return QDir::toNativeSeparators(QDir::cleanPath(candidate));
         }
@@ -274,10 +277,20 @@ QString StateStore::profilesDirPath() const
 
 QString StateStore::stateFilePath() const
 {
-    return QDir::toNativeSeparators(QDir(m_dataDir).filePath(QStringLiteral("chrome-default.state.json")));
+    return QDir::toNativeSeparators(QDir(m_dataDir).filePath(QStringLiteral("browswitch.state.json")));
 }
 
 QString StateStore::configFilePath() const
+{
+    return QDir::toNativeSeparators(QDir(m_dataDir).filePath(QStringLiteral("browswitch.config.json")));
+}
+
+QString StateStore::legacyStateFilePath() const
+{
+    return QDir::toNativeSeparators(QDir(m_dataDir).filePath(QStringLiteral("chrome-default.state.json")));
+}
+
+QString StateStore::legacyConfigFilePath() const
 {
     return QDir::toNativeSeparators(QDir(m_dataDir).filePath(QStringLiteral("browser-switcher.config.json")));
 }
@@ -319,7 +332,14 @@ bool StateStore::isInternalProfilePath(const QString &path) const
 
 QString StateStore::peekLanguagePreference() const
 {
-    QFile file(configFilePath());
+    QString path = configFilePath();
+    if (!QFileInfo::exists(path)) {
+        const QString legacy = legacyConfigFilePath();
+        if (QFileInfo::exists(legacy)) {
+            path = legacy;
+        }
+    }
+    QFile file(path);
     if (!file.exists() || !file.open(QIODevice::ReadOnly)) {
         return LanguageResolver::autoLanguageCode();
     }
@@ -343,7 +363,13 @@ bool StateStore::loadState(OverrideState *outState, QString *outError) const
     }
     *outState = OverrideState{};
 
-    const QString path = stateFilePath();
+    QString path = stateFilePath();
+    if (!QFileInfo::exists(path)) {
+        const QString legacy = legacyStateFilePath();
+        if (QFileInfo::exists(legacy)) {
+            path = legacy;
+        }
+    }
     QFile file(path);
     if (!file.exists()) {
         return true;
@@ -458,20 +484,29 @@ bool StateStore::saveState(const OverrideState &state, QString *outError) const
     }
     root.insert(QStringLiteral("Overrides"), overridesArr);
 
-    return writeJsonAtomically(stateFilePath(), root, outError);
+    if (!writeJsonAtomically(stateFilePath(), root, outError)) {
+        return false;
+    }
+    const QString legacyPath = legacyStateFilePath();
+    if (QFile::exists(legacyPath)) {
+        QFile::remove(legacyPath);
+    }
+    return true;
 }
 
 bool StateStore::removeState(QString *outError) const
 {
-    const QString path = stateFilePath();
-    if (!QFile::exists(path)) {
-        return true;
-    }
-    if (!QFile::remove(path)) {
-        if (outError) {
-            *outError = QCoreApplication::translate("Core", "Unable to delete state file: %1").arg(path);
+    const QStringList paths = { stateFilePath(), legacyStateFilePath() };
+    for (const QString &path : paths) {
+        if (!QFile::exists(path)) {
+            continue;
         }
-        return false;
+        if (!QFile::remove(path)) {
+            if (outError) {
+                *outError = QCoreApplication::translate("Core", "Unable to delete state file: %1").arg(path);
+            }
+            return false;
+        }
     }
     return true;
 }
@@ -483,7 +518,13 @@ bool StateStore::loadConfig(AppConfig *outConfig, QString *outError) const
     }
     *outConfig = AppConfig{};
 
-    const QString path = configFilePath();
+    QString path = configFilePath();
+    if (!QFileInfo::exists(path)) {
+        const QString legacy = legacyConfigFilePath();
+        if (QFileInfo::exists(legacy)) {
+            path = legacy;
+        }
+    }
     QFile file(path);
     if (!file.exists()) {
         normalizeConfig(outConfig);

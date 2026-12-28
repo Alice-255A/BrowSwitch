@@ -20,6 +20,8 @@ public:
     QString profilesDirPath() const;
     QString stateFilePath() const;
     QString configFilePath() const;
+    QString legacyStateFilePath() const;
+    QString legacyConfigFilePath() const;
 
     bool ensureShortcutsDir(QString *outError = nullptr) const;
     bool ensureProfilesDir(QString *outError = nullptr) const;

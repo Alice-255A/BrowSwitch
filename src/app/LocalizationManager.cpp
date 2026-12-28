@@ -50,7 +50,7 @@ QString LocalizationManager::applyPreference(const QString &configLanguage,
     qApp->setFont(font);
     qApp->setLayoutDirection(LanguageResolver::isRtlLanguage(lang) ? Qt::RightToLeft : Qt::LeftToRight);
     qApp->setApplicationDisplayName(
-        QCoreApplication::translate("MainWindow", "Default Browser Shortcut Switcher"));
+        QCoreApplication::translate("MainWindow", "BrowSwitch"));
 
     return m_effectiveLanguage;
 }

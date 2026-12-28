@@ -8,27 +8,27 @@
   <a href="README.es.md">Español</a>
 </p>
 
-# 預設瀏覽器捷徑切換器（Default Browser Switcher）
+# 瀏覽器快切（BrowSwitch）
 
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-0078D6?style=flat-square)
 ![Framework](https://img.shields.io/badge/UI-Qt%206%20(C%2B%2B17)-41CD52?style=flat-square)
 ![Languages](https://img.shields.io/badge/Languages-7%20(incl.%20RTL)-2563EB?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-0F172A?style=flat-square)
 
-一款使用 C++17 與 Qt 6 開發的輕量級 Windows 原生桌面工具，可透過內建瀏覽器捷徑（`.lnk`）一鍵切換 Windows 預設 HTTP/HTTPS 開啟瀏覽器——完整支援 Chromium 多開設定檔（`--user-data-dir` / `--profile-directory`）、Firefox 多設定檔（`-P` / `-profile`）以及各式桌面瀏覽器，**無需系統管理員權限**，亦**不修改 Windows `UserChoice` 雜湊**。
+**瀏覽器快切（BrowSwitch）** 是一款使用 C++17 與 Qt 6 開發的輕量級 Windows 原生桌面工具，可透過內建瀏覽器捷徑（`.lnk`）一鍵快速切換 Windows 預設 HTTP/HTTPS 開啟瀏覽器——完整支援 Chromium 多開設定檔（`--user-data-dir` / `--profile-directory`）、Firefox 多設定檔（`-P` / `-profile`）以及各式桌面瀏覽器，**無需系統管理員權限**，亦**不修改 Windows `UserChoice` 雜湊**。
 
 <p align="center">
-  <img src="images/preview-en.png" alt="預設瀏覽器捷徑切換器介面預覽" width="880">
+  <img src="images/preview-en.png" alt="瀏覽器快切（BrowSwitch）介面預覽" width="880">
 </p>
 
 ---
 
 ## 核心特色
 
-- **內建捷徑庫**：匯入或新建的 `.lnk` 皆由程式內建目錄（`shortcuts/`）獨立管理，不影響桌面原有檔案。
+- **內建捷徑庫與獨立設定檔目錄**：匯入或新建的 `.lnk` 皆由程式內建 `shortcuts/` 目錄獨立管理，不影響桌面原有檔案；新增捷徑時亦可在 `profiles/` 下自動建立獨立設定檔資料夾，並於刪除時提供安全可選的清理機制。
 - **分類群組與備註**：支援建立、排序、編輯與刪除多個群組，並提供群組備註與捷徑個別備註；無備註時自動隱藏。
 - **自訂顯示名稱與原地重新命名**：顯示名稱與底層 `.lnk` 檔名分離；雙擊清單或右側詳情標題即可就地重新命名，點擊空白處或按 Enter 立即儲存。
-- **程式內手動建立捷徑**：自動偵測本機已安裝的桌面瀏覽器、支援 `--user-data-dir` / `-profile` 雙向同步、自訂圖示與即時 HKCU 登錄檔命令預覽。
+- **流暢的程式內建立捷徑**：在**快速選擇**中自動偵測本機已安裝的桌面瀏覽器並預設選取目前系統預設瀏覽器；展開折疊式**進階設定**可進一步自訂執行檔、內建或外部設定檔目錄（與 `--user-data-dir` / `-profile` 雙向同步）、啟動參數、工作目錄、自訂圖示與即時 HKCU 登錄檔命令預覽。
 - **免管理員 HKCU 安全覆寫（相容 Windows 11 24H2）**：僅修改目前使用者 `HKCU\Software\Classes\<ProgId>\shell\open\command`，完整備份原始機碼，隨時一鍵**還原系統預設**。
 - **安全防護檢查**：自動偵測 Store AppX 協定、`DelegateExecute` 攔截、外部未託管覆寫與狀態遭異動。
 - **系統匣快速切換**：可設定關閉時最小化至系統匣，透過分組右鍵選單快速切換預設瀏覽器或還原系統預設。
@@ -38,9 +38,9 @@
 
 ## 快速開始（可攜發行版）
 
-1. 前往 [GitHub Releases](https://github.com/Alice-255A/DefaultBrowserSwitcher/releases) 下載 `DefaultBrowserSwitcher-v1.1.0-win64-portable.zip`。
+1. 前往 [GitHub Releases](https://github.com/Alice-255A/BrowSwitch/releases) 下載 `BrowSwitch-v1.1.0-win64-portable.zip`。
 2. 視需要依 `SHA256SUMS.txt` 驗證雜湊值後解壓縮至任意資料夾。
-3. 執行 `DefaultBrowserSwitcher.exe`。
+3. 執行 `BrowSwitch.exe`。
 4. 點擊 **+ 新增捷徑** 或 **匯入捷徑**（或直接將 `.lnk` 拖曳至視窗），選擇項目後點擊 **設為預設瀏覽器**。
 5. 隨時點擊 **還原系統預設** 即可依備份完整復原 HKCU 設定。
 
@@ -50,7 +50,7 @@
 
 1. 讀取系統目前的 `http` 與 `https` 預設 `ProgId`（如 `ChromeHTML`、`MSEdgeHTM`、`FirefoxURL-...`）。
 2. 驗證目前處理常式為一般桌面瀏覽器（非 AppX 協定且未被 `DelegateExecute` 接管）。
-3. 備份既有的 `HKCU\Software\Classes\<ProgId>\shell\open\command` 狀態至 `chrome-default.state.json`。
+3. 備份既有的 `HKCU\Software\Classes\<ProgId>\shell\open\command` 狀態至 `browswitch.state.json`（並自動相容讀取與清理舊版 `chrome-default.state.json` 與 `browser-switcher.config.json`）。
 4. 依瀏覽器引擎寫入對應關聯命令：
    - **Chromium 核心**：`"<exe>" <args> --single-argument %1`
    - **Firefox / Gecko**：`"<exe>" <args> -url "%1"`
@@ -88,7 +88,7 @@ $env:PATH = "$env:MINGW_BIN;$env:QT6_MINGW_ROOT\bin;" + $env:PATH
 
 | 參數 | 說明 |
 | --- | --- |
-| `--data-dir <directory>` | 指定設定檔、狀態檔與內建捷徑庫目錄。 |
+| `--data-dir <directory>` | 指定存放 `browswitch.config.json`、`browswitch.state.json`、`shortcuts/` 與 `profiles/` 的資料目錄。 |
 | `--lang <code>` | 暫時覆寫啟動介面語言（`auto`、`en`、`zh_CN`、`zh_TW`、`ar`、`fr`、`ru`、`es`）。 |
 | `--smoke` | 冒煙測試模式：完成介面初始化後自動結束。 |
 | `--screenshot <file>` | 擷取主視窗 PNG 截圖後自動結束。 |
