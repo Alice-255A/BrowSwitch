@@ -32,13 +32,14 @@
 - **Redirección HKCU sin administrador (compatible con Windows 11 24H2)**: Modifica solo `HKCU\Software\Classes\<ProgId>\shell\open\command`, respalda el estado anterior y permite restaurar con un clic.
 - **Comprobaciones de seguridad**: Detecta controladores Store AppX, bloqueos `DelegateExecute`, anulaciones externas no gestionadas y alteraciones del estado.
 - **Cambio rápido desde la bandeja del sistema**: Opción de minimizar a la bandeja con menú agrupado.
+- **Modo claro y oscuro (sincronizado con el sistema)**: Sigue automáticamente en tiempo real el tema de Windows (`AppsUseLightTheme`) con barra de título oscura DWM nativa y un botón luna/sol en la barra de estado (clic derecho para elegir Seguir al sistema, Claro u Oscuro).
 - **7 idiomas integrados (con soporte RTL)**: Inglés, chino simplificado, chino tradicional, árabe (interfaz completa de derecha a izquierda), francés, ruso y español; sigue el idioma del sistema, recurre automáticamente al inglés si no es compatible y cambia al instante sin reiniciar.
 
 ---
 
 ## Inicio rápido (versión portátil)
 
-1. Descarga `BrowSwitch-v1.1.0-win64-portable.zip` desde [GitHub Releases](https://github.com/Alice-255A/BrowSwitch/releases).
+1. Descarga `BrowSwitch-v1.2.0-win64-portable.zip` desde [GitHub Releases](https://github.com/Alice-255A/BrowSwitch/releases).
 2. Verifica opcionalmente la suma SHA-256 con `SHA256SUMS.txt` y descomprime el archivo.
 3. Ejecuta `BrowSwitch.exe`.
 4. Haz clic en **+ Nuevo acceso directo** o **Importar acceso directo** (o arrastra archivos `.lnk` a la ventana) y luego pulsa **Establecer como predeterminado**.
@@ -72,7 +73,7 @@
 $env:QT6_MINGW_ROOT = "C:\Qt\6.8.3\mingw_64"
 $env:MINGW_BIN      = "C:\Qt\Tools\mingw1310_64\bin"
 
-.\scripts\deploy.ps1 -Version 1.1.0 -CreateZip
+.\scripts\deploy.ps1 -Version 1.2.0 -CreateZip
 ```
 
 ### Ejecutar pruebas unitarias
@@ -90,6 +91,7 @@ $env:PATH = "$env:MINGW_BIN;$env:QT6_MINGW_ROOT\bin;" + $env:PATH
 | --- | --- |
 | `--data-dir <directory>` | Define el directorio donde se guardan `browswitch.config.json`, `browswitch.state.json`, `shortcuts/` y `profiles/`. |
 | `--lang <code>` | Sobrescribe temporalmente el idioma (`auto`, `en`, `zh_CN`, `zh_TW`, `ar`, `fr`, `ru`, `es`). |
+| `--theme <mode>` | Sobrescribe temporalmente el tema visual (`auto`, `light`, `dark`). |
 | `--smoke` | Modo de verificación rápida: inicializa la interfaz y sale automáticamente. |
 | `--screenshot <file>` | Guarda una captura PNG de la ventana principal y sale. |
 

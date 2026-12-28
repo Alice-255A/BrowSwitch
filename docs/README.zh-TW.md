@@ -32,13 +32,14 @@
 - **免管理員 HKCU 安全覆寫（相容 Windows 11 24H2）**：僅修改目前使用者 `HKCU\Software\Classes\<ProgId>\shell\open\command`，完整備份原始機碼，隨時一鍵**還原系統預設**。
 - **安全防護檢查**：自動偵測 Store AppX 協定、`DelegateExecute` 攔截、外部未託管覆寫與狀態遭異動。
 - **系統匣快速切換**：可設定關閉時最小化至系統匣，透過分組右鍵選單快速切換預設瀏覽器或還原系統預設。
+- **日間 / 夜間模式（跟隨系統）**：預設自動偵測並即時跟隨 Windows 淺色／深色主題，搭配原生 DWM 深色標題列；底部狀態列提供一鍵切換按鈕，右鍵選單可切換跟隨系統、日間或夜間模式。
 - **7 種介面語言（含阿拉伯文 RTL）**：支援英文、簡體中文、繁體中文、阿拉伯文（完整右至左鏡像）、法文、俄文與西班牙文；預設跟隨系統語言，不支援時自動回退英文，底部狀態列可即時熱切換。
 
 ---
 
 ## 快速開始（可攜發行版）
 
-1. 前往 [GitHub Releases](https://github.com/Alice-255A/BrowSwitch/releases) 下載 `BrowSwitch-v1.1.0-win64-portable.zip`。
+1. 前往 [GitHub Releases](https://github.com/Alice-255A/BrowSwitch/releases) 下載 `BrowSwitch-v1.2.0-win64-portable.zip`。
 2. 視需要依 `SHA256SUMS.txt` 驗證雜湊值後解壓縮至任意資料夾。
 3. 執行 `BrowSwitch.exe`。
 4. 點擊 **+ 新增捷徑** 或 **匯入捷徑**（或直接將 `.lnk` 拖曳至視窗），選擇項目後點擊 **設為預設瀏覽器**。
@@ -72,7 +73,7 @@
 $env:QT6_MINGW_ROOT = "C:\Qt\6.8.3\mingw_64"
 $env:MINGW_BIN      = "C:\Qt\Tools\mingw1310_64\bin"
 
-.\scripts\deploy.ps1 -Version 1.1.0 -CreateZip
+.\scripts\deploy.ps1 -Version 1.2.0 -CreateZip
 ```
 
 ### 執行單元測試
@@ -90,6 +91,7 @@ $env:PATH = "$env:MINGW_BIN;$env:QT6_MINGW_ROOT\bin;" + $env:PATH
 | --- | --- |
 | `--data-dir <directory>` | 指定存放 `browswitch.config.json`、`browswitch.state.json`、`shortcuts/` 與 `profiles/` 的資料目錄。 |
 | `--lang <code>` | 暫時覆寫啟動介面語言（`auto`、`en`、`zh_CN`、`zh_TW`、`ar`、`fr`、`ru`、`es`）。 |
+| `--theme <mode>` | 暫時覆寫啟動主題（`auto`、`light`、`dark`）。 |
 | `--smoke` | 冒煙測試模式：完成介面初始化後自動結束。 |
 | `--screenshot <file>` | 擷取主視窗 PNG 截圖後自動結束。 |
 

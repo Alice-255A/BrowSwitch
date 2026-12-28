@@ -2,7 +2,7 @@
 param(
     [string]$QtRoot = $env:QT6_MINGW_ROOT,
     [string]$MingwBin = $env:MINGW_BIN,
-    [string]$Version = '1.1.0',
+    [string]$Version = '1.2.0',
     [switch]$CreateZip
 )
 

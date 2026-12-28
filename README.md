@@ -32,13 +32,14 @@
 - **No-Admin HKCU Redirection (Windows 11 24H2 Ready)**: Writes only to `HKCU\Software\Classes\<ProgId>\shell\open\command` for your active HTTP/HTTPS ProgId without touching `UserChoice` or `HKLM`, and automatically backs up previous registry state for one-click restoration.
 - **Safety Checks**: Detects Store AppX handlers, `DelegateExecute` blockers, external unmanaged overrides, and state tampering before applying changes.
 - **System Tray Quick Switch**: Optional minimize-to-tray with a grouped tray menu to switch active profiles or restore the system default in one click.
+- **Light & Dark Mode (Auto System Sync)**: Follows Windows system dark/light preference (`AppsUseLightTheme`) live with native DWM dark title bars, safe fallback to Light Mode, and a status-bar moon/sun toggle (right-click for Follow System / Light / Dark).
 - **7 Built-in Languages (with RTL Support)**: English, Simplified Chinese (`zh_CN`), Traditional Chinese (`zh_TW`), Arabic (`ar`, full right-to-left mirrored UI), French (`fr`), Russian (`ru`), and Spanish (`es`). Follows the Windows primary UI language with automatic fallback to English, and supports instant live switching from the status bar.
 
 ---
 
 ## Quick Start (Portable Release)
 
-1. Download `BrowSwitch-v1.1.0-win64-portable.zip` from the [GitHub Releases](https://github.com/Alice-255A/BrowSwitch/releases) page.
+1. Download `BrowSwitch-v1.2.0-win64-portable.zip` from the [GitHub Releases](https://github.com/Alice-255A/BrowSwitch/releases) page.
 2. Verify the download against `SHA256SUMS.txt` if desired, then extract the archive to any folder.
 3. Run `BrowSwitch.exe`.
 4. Click **+ New Shortcut** or **Import Shortcut** (or drag and drop `.lnk` files onto the window), then click **Set as Default Browser** (or double-click a shortcut card).
@@ -78,7 +79,7 @@ $env:QT6_MINGW_ROOT = "C:\Qt\6.8.3\mingw_64"
 $env:MINGW_BIN      = "C:\Qt\Tools\mingw1310_64\bin"
 
 # Full Release build, deployment into dist/, and portable ZIP packaging
-.\scripts\deploy.ps1 -Version 1.1.0 -CreateZip
+.\scripts\deploy.ps1 -Version 1.2.0 -CreateZip
 ```
 
 ### Run Automated Unit Tests
@@ -96,6 +97,7 @@ $env:PATH = "$env:MINGW_BIN;$env:QT6_MINGW_ROOT\bin;" + $env:PATH
 | --- | --- |
 | `--data-dir <directory>` | Override the directory storing `browswitch.config.json`, `browswitch.state.json`, `shortcuts/`, and `profiles/`. |
 | `--lang <code>` | Temporarily override UI language (`auto`, `en`, `zh_CN`, `zh_TW`, `ar`, `fr`, `ru`, `es`). |
+| `--theme <mode>` | Temporarily override UI theme (`auto`, `light`, `dark`). |
 | `--smoke` | Initialize the UI and exit automatically (for automated smoke verification). |
 | `--screenshot <file>` | Render the main window, save a PNG screenshot to `<file>`, and exit. |
 

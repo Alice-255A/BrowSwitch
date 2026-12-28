@@ -32,13 +32,14 @@
 - **免管理员 HKCU 安全重定向（适配 Windows 11 24H2）**：仅修改当前用户 `HKCU\Software\Classes\<ProgId>\shell\open\command`，完整备份原有键值，随时一键**还原系统默认**。
 - **安全与异常检测**：自动识别 Store AppX 协议、拦截型 `DelegateExecute`、外部未托管覆写及状态篡改，避免误操作。
 - **系统托盘快速切换**：可选关闭时最小化到托盘，右键托盘菜单按分组一键切换默认浏览器或恢复系统默认。
+- **日间 / 夜间模式（跟随系统）**：默认自动跟随 Windows 系统浅色/深色主题（实时监听系统切换并适配原生 DWM 深色标题栏，检测失败安全回退日间模式），底部状态栏支持一键日夜切换，右键可随时切回“跟随系统”。
 - **7 种界面语言（含阿拉伯文 RTL）**：内置英文、简体中文、繁体中文、阿拉伯文（完整右向左镜像布局）、法文、俄文、西班牙文；默认跟随系统主语言，不支持时自动回退为英文，并支持在底部状态栏实时切换免重启。
 
 ---
 
 ## 快速上手（便携发布版）
 
-1. 前往 [GitHub Releases](https://github.com/Alice-255A/BrowSwitch/releases) 下载 `BrowSwitch-v1.1.0-win64-portable.zip`。
+1. 前往 [GitHub Releases](https://github.com/Alice-255A/BrowSwitch/releases) 下载 `BrowSwitch-v1.2.0-win64-portable.zip`。
 2. （可选）使用 `SHA256SUMS.txt` 校验压缩包完整性，解压至任意目录。
 3. 双击运行 `BrowSwitch.exe`。
 4. 点击 **+ 新建快捷方式** 或 **导入快捷方式**（也可直接将 `.lnk` 拖拽入主窗口），选中目标实例后点击 **设为默认打开浏览器**（或双击卡片非标题区域）。
@@ -78,7 +79,7 @@ $env:QT6_MINGW_ROOT = "C:\Qt\6.8.3\mingw_64"
 $env:MINGW_BIN      = "C:\Qt\Tools\mingw1310_64\bin"
 
 # 执行全量 Release 构建、依赖部署至 dist/ 并生成便携 ZIP 包
-.\scripts\deploy.ps1 -Version 1.1.0 -CreateZip
+.\scripts\deploy.ps1 -Version 1.2.0 -CreateZip
 ```
 
 ### 运行单元测试
@@ -96,6 +97,7 @@ $env:PATH = "$env:MINGW_BIN;$env:QT6_MINGW_ROOT\bin;" + $env:PATH
 | --- | --- |
 | `--data-dir <directory>` | 指定存储 `browswitch.config.json`、`browswitch.state.json`、`shortcuts/` 与 `profiles/` 的数据目录。 |
 | `--lang <code>` | 临时指定启动语言（`auto`、`en`、`zh_CN`、`zh_TW`、`ar`、`fr`、`ru`、`es`）。 |
+| `--theme <mode>` | 临时指定启动主题（`auto`、`light`、`dark`）。 |
 | `--smoke` | 冒烟测试模式：完成界面初始化后自动退出。 |
 | `--screenshot <file>` | 渲染主窗口并导出 PNG 截图后自动退出。 |
 
