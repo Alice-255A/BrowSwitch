@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/License-MIT-0F172A?style=flat-square" alt="License">
 </p>
 
-**BrowSwitch** (بالصينية: **浏览器快切**) تطبيق سطح مكتب خفيف وأصلي لنظام Windows مبني بلغة C++17 وإطار Qt 6، يتيح لك التبديل السريع للمتصفح الافتراضي لروابط HTTP وHTTPS باستخدام اختصارات المتصفح المُدارة (`.lnk`) — بما في ذلك ملفات تعريف Chromium المتعددة (`--user-data-dir` / `--profile-directory`) وملفات Firefox (`-P` / `-profile`) وأي متصفح سطح مكتب آخر — **دون الحاجة إلى صلاحيات المسؤول** و**دون تعديل تجزئة `UserChoice` في Windows**.
+**BrowSwitch** تطبيق سطح مكتب خفيف وأصلي لنظام Windows مبني بلغة C++17 وإطار Qt 6، يتيح لك التبديل السريع للمتصفح الافتراضي لروابط HTTP وHTTPS باستخدام اختصارات المتصفح المُدارة (`.lnk`) — بما في ذلك ملفات تعريف Chromium المتعددة (`--user-data-dir` / `--profile-directory`) وملفات Firefox (`-P` / `-profile`) وأي متصفح سطح مكتب آخر — **دون الحاجة إلى صلاحيات المسؤول** و**دون تعديل تجزئة `UserChoice` في Windows**.
 
 <p align="center">
   <img src="images/preview-ar-rtl.png" alt="معاينة واجهة BrowSwitch باللغة العربية (RTL)" width="880">

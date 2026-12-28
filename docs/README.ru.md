@@ -15,7 +15,7 @@
 ![Languages](https://img.shields.io/badge/Languages-7%20(incl.%20RTL)-2563EB?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-0F172A?style=flat-square)
 
-**BrowSwitch** (кит.: **浏览器快切**) — лёгкое нативное приложение для Windows на C++17 и Qt 6 для быстрого переключения браузера по умолчанию для ссылок HTTP/HTTPS с помощью управляемых ярлыков (`.lnk`) — включая несколько профилей Chromium (`--user-data-dir` / `--profile-directory`), Firefox (`-P` / `-profile`) и любые другие десктопные браузеры — **без прав администратора** и **без изменения хешей `UserChoice` в Windows**.
+**BrowSwitch** — лёгкое нативное приложение для Windows на C++17 и Qt 6 для быстрого переключения браузера по умолчанию для ссылок HTTP/HTTPS с помощью управляемых ярлыков (`.lnk`) — включая несколько профилей Chromium (`--user-data-dir` / `--profile-directory`), Firefox (`-P` / `-profile`) и любые другие десктопные браузеры — **без прав администратора** и **без изменения хешей `UserChoice` в Windows**.
 
 <p align="center">
   <img src="images/preview-en.png" alt="Интерфейс BrowSwitch" width="880">

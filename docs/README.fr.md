@@ -15,7 +15,7 @@
 ![Languages](https://img.shields.io/badge/Languages-7%20(incl.%20RTL)-2563EB?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-0F172A?style=flat-square)
 
-**BrowSwitch** (en chinois : **浏览器快切**) est une application de bureau Windows légère et native développée en C++17 et Qt 6 permettant de basculer rapidement le navigateur HTTP/HTTPS par défaut à l'aide de raccourcis gérés (`.lnk`) — y compris les profils multiples Chromium (`--user-data-dir` / `--profile-directory`), Firefox (`-P` / `-profile`) ou tout navigateur classique — **sans droits administrateur** et **sans altérer les hachages `UserChoice` de Windows**.
+**BrowSwitch** est une application de bureau Windows légère et native développée en C++17 et Qt 6 permettant de basculer rapidement le navigateur HTTP/HTTPS par défaut à l'aide de raccourcis gérés (`.lnk`) — y compris les profils multiples Chromium (`--user-data-dir` / `--profile-directory`), Firefox (`-P` / `-profile`) ou tout navigateur classique — **sans droits administrateur** et **sans altérer les hachages `UserChoice` de Windows**.
 
 <p align="center">
   <img src="images/preview-en.png" alt="Aperçu de l'interface BrowSwitch" width="880">
