@@ -135,6 +135,7 @@ struct OverrideState {
 struct AppConfig {
     int schemaVersion = 2;
     QString language = QStringLiteral("auto");
+    QString theme = QStringLiteral("auto");
     QList<ShortcutGroup> groups;
     QList<CatalogItem> shortcuts;
     QString lastSelectedGroupId = allGroupsFilterId();

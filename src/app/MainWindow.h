@@ -3,6 +3,7 @@
 #include "BrowserModels.h"
 #include "BrowserSwitchService.h"
 #include "StateStore.h"
+#include "ThemeResolver.h"
 
 #include <QElapsedTimer>
 #include <QMainWindow>
@@ -20,9 +21,11 @@ class QPlainTextEdit;
 class QPushButton;
 class QStackedWidget;
 class QWidget;
+class GroupItemDelegate;
 class LanguageSwitcherButton;
 class LocalizationManager;
 class ShortcutItemDelegate;
+class ThemeManager;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -31,6 +34,8 @@ public:
                StateStore *store,
                LocalizationManager *locManager,
                const QString &cliLangOverride,
+               ThemeManager *themeManager,
+               const QString &cliThemeOverride,
                bool enableTray,
                QWidget *parent = nullptr);
 
@@ -46,9 +51,13 @@ protected:
 private slots:
     void reloadAll(const QString &selectItemId = QString());
 
-    // Language switch
+    // Language & theme switch
     void onLanguageButtonClicked();
     void onLanguageSelected(const QString &langCode);
+    void onThemeButtonClicked();
+    void onThemeContextMenu(const QPoint &pos);
+    void onThemeSelected(const QString &themeCode);
+    void applyThemeToUi(EffectiveTheme theme);
 
     // Group actions
     void onGroupSelectionChanged();
@@ -88,6 +97,7 @@ private:
     void setupUi();
     void setupTray();
     void retranslateUi();
+    void updateThemeButton();
     void populateLanguageMenu();
     void populateGroupList();
     void populateShortcutList(const QString &preserveItemId = QString());
@@ -123,11 +133,14 @@ private:
     StateStore *m_store = nullptr;
     LocalizationManager *m_locManager = nullptr;
     QString m_cliLangOverride;
+    ThemeManager *m_themeManager = nullptr;
+    QString m_cliThemeOverride;
     bool m_trayEnabled = true;
     bool m_reallyQuitting = false;
     bool m_inlineDetailRenaming = false;
     bool m_skipNextDetailRenameClick = false;
     QString m_inlineDetailItemId;
+    GroupItemDelegate *m_groupDelegate = nullptr;
     ShortcutItemDelegate *m_shortcutDelegate = nullptr;
     QPointer<QLineEdit> m_activeListEditor;
 
@@ -203,6 +216,8 @@ private:
 
     // Footer
     QLabel *m_footerSummary = nullptr;
+    QPushButton *m_themeBtn = nullptr;
+    QMenu *m_themeMenu = nullptr;
     LanguageSwitcherButton *m_langBtn = nullptr;
     QMenu *m_langMenu = nullptr;
     QElapsedTimer m_langMenuClosedTimer;

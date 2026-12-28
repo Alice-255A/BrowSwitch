@@ -4,7 +4,7 @@
 #include "MainWindow.h"
 #include "RegistryBackend.h"
 #include "StateStore.h"
-#include "StyleSheet.h"
+#include "ThemeManager.h"
 
 #include <QApplication>
 #include <QCommandLineOption>
@@ -25,8 +25,6 @@ int main(int argc, char *argv[])
         app.setStyle(QStringLiteral("Fusion"));
     }
 
-    app.setStyleSheet(appStyleSheet());
-
     QCommandLineParser parser;
     parser.setApplicationDescription(
         QStringLiteral("BrowSwitch - Switch the default Windows browser using built-in browser shortcuts"));
@@ -41,6 +39,10 @@ int main(int argc, char *argv[])
         QStringLiteral("lang"),
         QStringLiteral("Override UI language (auto, en, zh_CN, zh_TW, ar, fr, ru, es)."),
         QStringLiteral("code"));
+    const QCommandLineOption themeOpt(
+        QStringLiteral("theme"),
+        QStringLiteral("Override UI theme (auto, light, dark)."),
+        QStringLiteral("mode"));
     const QCommandLineOption smokeOpt(
         QStringLiteral("smoke"),
         QStringLiteral("Smoke mode: initialize UI and exit automatically."));
@@ -54,6 +56,7 @@ int main(int argc, char *argv[])
 
     parser.addOption(dataDirOpt);
     parser.addOption(langOpt);
+    parser.addOption(themeOpt);
     parser.addOption(smokeOpt);
     parser.addOption(screenshotOpt);
     parser.addOption(openLangOpt);
@@ -63,6 +66,7 @@ int main(int argc, char *argv[])
     const bool openLangMenu = parser.isSet(openLangOpt);
     const bool smokeMode = parser.isSet(smokeOpt) || !screenshotPath.isEmpty();
     const QString cliLang = parser.value(langOpt).trimmed();
+    const QString cliTheme = parser.value(themeOpt).trimmed();
 
     const QString dataDir = StateStore::resolveDataDir(
         QCoreApplication::applicationDirPath(),
@@ -71,12 +75,15 @@ int main(int argc, char *argv[])
     WinRegistryBackend registry;
     StateStore store(dataDir);
 
-    // Apply language BEFORE loading config so first-run Default Group receives the localized name
+    // Apply language & theme BEFORE creating MainWindow so first-run defaults and initial paint are consistent
     LocalizationManager locManager;
     locManager.applyPreference(store.peekLanguagePreference(), cliLang);
 
+    ThemeManager themeManager;
+    themeManager.applyPreference(store.peekThemePreference(), cliTheme);
+
     BrowserSwitchService service(&registry, &store);
-    MainWindow window(&service, &store, &locManager, cliLang, !smokeMode);
+    MainWindow window(&service, &store, &locManager, cliLang, &themeManager, cliTheme, !smokeMode);
     window.show();
 
     if (smokeMode) {

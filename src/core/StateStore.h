@@ -27,6 +27,7 @@ public:
     bool ensureProfilesDir(QString *outError = nullptr) const;
     bool isInternalProfilePath(const QString &path) const;
     QString peekLanguagePreference() const;
+    QString peekThemePreference() const;
 
     bool loadState(OverrideState *outState, QString *outError = nullptr) const;
     bool saveState(const OverrideState &state, QString *outError = nullptr) const;

@@ -1,12 +1,20 @@
 <RCC>
     <qresource prefix="/icons">
         <file alias="app.ico">app.ico</file>
+        <file alias="moon.svg">icons/moon.svg</file>
+        <file alias="sun.svg">icons/sun.svg</file>
         <file alias="globe.svg">icons/globe.svg</file>
         <file alias="globe_active.svg">icons/globe_active.svg</file>
+        <file alias="globe_dark.svg">icons/globe_dark.svg</file>
+        <file alias="globe_active_dark.svg">icons/globe_active_dark.svg</file>
         <file alias="chevron_down.svg">icons/chevron_down.svg</file>
         <file alias="chevron_down_active.svg">icons/chevron_down_active.svg</file>
         <file alias="chevron_up_active.svg">icons/chevron_up_active.svg</file>
+        <file alias="chevron_down_dark.svg">icons/chevron_down_dark.svg</file>
+        <file alias="chevron_down_active_dark.svg">icons/chevron_down_active_dark.svg</file>
+        <file alias="chevron_up_active_dark.svg">icons/chevron_up_active_dark.svg</file>
         <file alias="check_blue.svg">icons/check_blue.svg</file>
+        <file alias="check_blue_dark.svg">icons/check_blue_dark.svg</file>
         <file alias="check_white.svg">icons/check_white.svg</file>
     </qresource>
 </RCC>

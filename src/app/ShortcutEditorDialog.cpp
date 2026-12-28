@@ -3,6 +3,7 @@
 #include "CommandBuilder.h"
 #include "IconHelper.h"
 #include "StateStore.h"
+#include "ThemeManager.h"
 
 #include <QComboBox>
 #include <QDir>
@@ -116,8 +117,8 @@ ShortcutEditorDialog::ShortcutEditorDialog(const QList<ShortcutGroup> &groups,
     form->addRow(makeLabel(tr("Note"), this), m_noteEdit);
 
     auto *sep = new QFrame(this);
-    sep->setFrameShape(QFrame::HLine);
-    sep->setStyleSheet(QStringLiteral("color: #E2E8F0;"));
+    sep->setObjectName(QStringLiteral("dialogSeparator"));
+    sep->setFrameShape(QFrame::NoFrame);
     form->addRow(sep);
 
     // 4. Quick pick installed browser (defaults to system default browser, or first installed browser)
@@ -261,6 +262,7 @@ ShortcutEditorDialog::ShortcutEditorDialog(const QList<ShortcutGroup> &groups,
     root->addWidget(m_commandPreview);
 
     m_validationLabel = new QLabel(this);
+    m_validationLabel->setObjectName(QStringLiteral("validationLabel"));
     m_validationLabel->setWordWrap(true);
     root->addWidget(m_validationLabel);
 
@@ -406,8 +408,14 @@ void ShortcutEditorDialog::onToggleAdvanced(bool expanded)
 
 void ShortcutEditorDialog::setAdvancedExpanded(bool expanded, bool adjustDialogHeight)
 {
-    static const QIcon downIcon(QStringLiteral(":/icons/chevron_down.svg"));
-    static const QIcon upActiveIcon(QStringLiteral(":/icons/chevron_up_active.svg"));
+    static const QIcon downIconLight(QStringLiteral(":/icons/chevron_down.svg"));
+    static const QIcon upActiveIconLight(QStringLiteral(":/icons/chevron_up_active.svg"));
+    static const QIcon downIconDark(QStringLiteral(":/icons/chevron_down_dark.svg"));
+    static const QIcon upActiveIconDark(QStringLiteral(":/icons/chevron_up_active_dark.svg"));
+
+    const bool dark = ThemeManager::isDarkThemeActive();
+    const QIcon &downIcon = dark ? downIconDark : downIconLight;
+    const QIcon &upActiveIcon = dark ? upActiveIconDark : upActiveIconLight;
 
     m_advancedChevronLabel->setPixmap((expanded ? upActiveIcon : downIcon).pixmap(12, 12));
     m_advancedTitleLabel->setProperty("active", expanded);
@@ -642,15 +650,21 @@ void ShortcutEditorDialog::refreshPreviewAndValidation()
         }
     }
 
+    auto setValidationState = [this](const char *state) {
+        m_validationLabel->setProperty("state", QString::fromLatin1(state));
+        m_validationLabel->style()->unpolish(m_validationLabel);
+        m_validationLabel->style()->polish(m_validationLabel);
+    };
+
     if (exeArgsOk) {
         m_commandPreview->setPlainText(cmd);
         if (name.isEmpty()) {
-            m_validationLabel->setStyleSheet(QStringLiteral("color: #B45309; font-size: 12px;"));
+            setValidationState("warn");
             m_validationLabel->setText(tr("Please enter a display name."));
             m_okBtn->setEnabled(false);
         } else {
             const BrowserFamily fam = CommandBuilder::detectBrowserFamily(normalizedExe);
-            m_validationLabel->setStyleSheet(QStringLiteral("color: #15803D; font-size: 12px;"));
+            setValidationState("ok");
             m_validationLabel->setText(
                 tr("Valid configuration (detected: %1). Saving will create a real .lnk file in the built-in library.")
                     .arg(browserFamilyDisplayName(fam)));
@@ -658,7 +672,7 @@ void ShortcutEditorDialog::refreshPreviewAndValidation()
         }
     } else {
         m_commandPreview->clear();
-        m_validationLabel->setStyleSheet(QStringLiteral("color: #B91C1C; font-size: 12px;"));
+        setValidationState("error");
         m_validationLabel->setText(err);
         m_okBtn->setEnabled(false);
     }

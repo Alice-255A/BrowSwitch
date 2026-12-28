@@ -446,6 +446,43 @@
       <translation>تبديل لغة الواجهة (تتبع لغة النظام افتراضياً، وتعود للإنجليزية عند عدم الدعم)</translation>
     </message>
     <message>
+      <source>Follow System</source>
+      <comment>theme</comment>
+      <translation>اتّباع النظام</translation>
+    </message>
+    <message>
+      <source>Light Mode</source>
+      <translation>الوضع النهاري</translation>
+    </message>
+    <message>
+      <source>Dark Mode</source>
+      <translation>الوضع الليلي</translation>
+    </message>
+    <message>
+      <source>Switch to Light Mode</source>
+      <translation>التبديل إلى الوضع النهاري</translation>
+    </message>
+    <message>
+      <source>Switch to Dark Mode</source>
+      <translation>التبديل إلى الوضع الليلي</translation>
+    </message>
+    <message>
+      <source>Theme: Follow System (Dark) · Click to switch to Light Mode (Right-click for options)</source>
+      <translation>المظهر: اتّباع النظام (ليلي) · انقر للتبديل إلى الوضع النهاري (انقر بزر الفأرة الأيمن للخيارات)</translation>
+    </message>
+    <message>
+      <source>Theme: Follow System (Light) · Click to switch to Dark Mode (Right-click for options)</source>
+      <translation>المظهر: اتّباع النظام (نهاري) · انقر للتبديل إلى الوضع الليلي (انقر بزر الفأرة الأيمن للخيارات)</translation>
+    </message>
+    <message>
+      <source>Theme: Dark Mode · Click to switch to Light Mode (Right-click for options)</source>
+      <translation>المظهر: الوضع الليلي · انقر للتبديل إلى الوضع النهاري (انقر بزر الفأرة الأيمن للخيارات)</translation>
+    </message>
+    <message>
+      <source>Theme: Light Mode · Click to switch to Dark Mode (Right-click for options)</source>
+      <translation>المظهر: الوضع النهاري · انقر للتبديل إلى الوضع الليلي (انقر بزر الفأرة الأيمن للخيارات)</translation>
+    </message>
+    <message>
       <source>Launch Active Browser</source>
       <translation>تشغيل المتصفح النشط</translation>
     </message>

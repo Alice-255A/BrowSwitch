@@ -1,5 +1,6 @@
 #include "StateStore.h"
 #include "LanguageResolver.h"
+#include "ThemeResolver.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -147,6 +148,7 @@ void StateStore::normalizeConfig(AppConfig *config)
     }
     config->schemaVersion = 2;
     config->language = LanguageResolver::sanitizeConfigLanguage(config->language);
+    config->theme = ThemeResolver::sanitizeConfigTheme(config->theme);
 
     QSet<QString> validGroupIds;
     QList<ShortcutGroup> cleanedGroups;
@@ -356,6 +358,32 @@ QString StateStore::peekLanguagePreference() const
     return LanguageResolver::sanitizeConfigLanguage(doc.object().value(QStringLiteral("Language")).toString());
 }
 
+QString StateStore::peekThemePreference() const
+{
+    QString path = configFilePath();
+    if (!QFileInfo::exists(path)) {
+        const QString legacy = legacyConfigFilePath();
+        if (QFileInfo::exists(legacy)) {
+            path = legacy;
+        }
+    }
+    QFile file(path);
+    if (!file.exists() || !file.open(QIODevice::ReadOnly)) {
+        return ThemeResolver::autoThemeCode();
+    }
+    const QByteArray raw = stripUtf8Bom(file.readAll());
+    file.close();
+    if (raw.trimmed().isEmpty()) {
+        return ThemeResolver::autoThemeCode();
+    }
+    QJsonParseError err{};
+    const QJsonDocument doc = QJsonDocument::fromJson(raw, &err);
+    if (err.error != QJsonParseError::NoError || !doc.isObject()) {
+        return ThemeResolver::autoThemeCode();
+    }
+    return ThemeResolver::sanitizeConfigTheme(doc.object().value(QStringLiteral("Theme")).toString());
+}
+
 bool StateStore::loadState(OverrideState *outState, QString *outError) const
 {
     if (!outState) {
@@ -559,6 +587,8 @@ bool StateStore::loadConfig(AppConfig *outConfig, QString *outError) const
     const QJsonObject root = doc.object();
     outConfig->language = LanguageResolver::sanitizeConfigLanguage(
         root.value(QStringLiteral("Language")).toString());
+    outConfig->theme = ThemeResolver::sanitizeConfigTheme(
+        root.value(QStringLiteral("Theme")).toString());
     outConfig->minimizeToTrayOnClose = root.value(QStringLiteral("MinimizeToTrayOnClose")).toBool(false);
 
     const QString testUrl = root.value(QStringLiteral("TestUrl")).toString().trimmed();
@@ -633,6 +663,7 @@ bool StateStore::saveConfig(const AppConfig &config, QString *outError) const
     QJsonObject root;
     root.insert(QStringLiteral("SchemaVersion"), 2);
     root.insert(QStringLiteral("Language"), copy.language);
+    root.insert(QStringLiteral("Theme"), copy.theme);
     root.insert(QStringLiteral("MinimizeToTrayOnClose"), copy.minimizeToTrayOnClose);
     root.insert(QStringLiteral("TestUrl"), copy.testUrl);
     root.insert(QStringLiteral("LastSelectedGroupId"), copy.lastSelectedGroupId);

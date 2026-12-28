@@ -14,7 +14,7 @@ CONFIG(debug, debug|release) {
     CORE_OUT_DIR = $$OUT_PWD/../core/release
 }
 
-LIBS += -L$$CORE_OUT_DIR -lcore -lole32 -lshell32 -ladvapi32 -luuid -luser32
+LIBS += -L$$CORE_OUT_DIR -lcore -lole32 -lshell32 -ladvapi32 -luuid -luser32 -ldwmapi
 PRE_TARGETDEPS += $$CORE_OUT_DIR/libcore.a
 
 HEADERS += \
@@ -24,7 +24,8 @@ HEADERS += \
     MainWindow.h \
     ShortcutEditorDialog.h \
     ShortcutItemDelegate.h \
-    StyleSheet.h
+    StyleSheet.h \
+    ThemeManager.h
 
 SOURCES += \
     GroupEditorDialog.cpp \
@@ -33,6 +34,7 @@ SOURCES += \
     MainWindow.cpp \
     ShortcutEditorDialog.cpp \
     ShortcutItemDelegate.cpp \
+    ThemeManager.cpp \
     main.cpp
 
 RESOURCES += \

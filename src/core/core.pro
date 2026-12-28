@@ -14,6 +14,7 @@ HEADERS += \
     RegistryBackend.h \
     ShortcutParser.h \
     StateStore.h \
+    ThemeResolver.h \
     BrowserSwitchService.h
 
 SOURCES += \
@@ -23,6 +24,7 @@ SOURCES += \
     RegistryBackend.cpp \
     ShortcutParser.cpp \
     StateStore.cpp \
+    ThemeResolver.cpp \
     BrowserSwitchService.cpp
 
 LIBS += -lole32 -lshell32 -ladvapi32 -luuid

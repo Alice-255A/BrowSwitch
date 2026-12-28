@@ -446,6 +446,43 @@
       <translation>切換介面語言（預設跟隨系統語言，不支援時回復英文）</translation>
     </message>
     <message>
+      <source>Follow System</source>
+      <comment>theme</comment>
+      <translation>跟隨系統</translation>
+    </message>
+    <message>
+      <source>Light Mode</source>
+      <translation>日間模式</translation>
+    </message>
+    <message>
+      <source>Dark Mode</source>
+      <translation>夜間模式</translation>
+    </message>
+    <message>
+      <source>Switch to Light Mode</source>
+      <translation>切換至日間模式</translation>
+    </message>
+    <message>
+      <source>Switch to Dark Mode</source>
+      <translation>切換至夜間模式</translation>
+    </message>
+    <message>
+      <source>Theme: Follow System (Dark) · Click to switch to Light Mode (Right-click for options)</source>
+      <translation>主題：跟隨系統（夜間）· 點擊切換至日間模式（右鍵更多選項）</translation>
+    </message>
+    <message>
+      <source>Theme: Follow System (Light) · Click to switch to Dark Mode (Right-click for options)</source>
+      <translation>主題：跟隨系統（日間）· 點擊切換至夜間模式（右鍵更多選項）</translation>
+    </message>
+    <message>
+      <source>Theme: Dark Mode · Click to switch to Light Mode (Right-click for options)</source>
+      <translation>主題：夜間模式 · 點擊切換至日間模式（右鍵可恢復跟隨系統）</translation>
+    </message>
+    <message>
+      <source>Theme: Light Mode · Click to switch to Dark Mode (Right-click for options)</source>
+      <translation>主題：日間模式 · 點擊切換至夜間模式（右鍵可恢復跟隨系統）</translation>
+    </message>
+    <message>
       <source>Launch Active Browser</source>
       <translation>啟動生效瀏覽器</translation>
     </message>

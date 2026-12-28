@@ -17,6 +17,9 @@ public:
 
     explicit ShortcutItemDelegate(QObject *parent = nullptr);
 
+    void setDarkMode(bool dark);
+    bool isDarkMode() const { return m_darkMode; }
+
     static QRect titleHitRect(const QRect &itemRect,
                               const QFont &baseFont,
                               Qt::LayoutDirection direction,
@@ -48,6 +51,9 @@ public:
 signals:
     void editorOpened(QLineEdit *editor) const;
     void renameCommitted(const QString &itemId, const QString &newName) const;
+
+private:
+    bool m_darkMode = false;
 };
 
 class GroupItemDelegate : public QStyledItemDelegate {
@@ -61,9 +67,15 @@ public:
 
     explicit GroupItemDelegate(QObject *parent = nullptr);
 
+    void setDarkMode(bool dark);
+    bool isDarkMode() const { return m_darkMode; }
+
     void paint(QPainter *painter,
                const QStyleOptionViewItem &option,
                const QModelIndex &index) const override;
     QSize sizeHint(const QStyleOptionViewItem &option,
                    const QModelIndex &index) const override;
+
+private:
+    bool m_darkMode = false;
 };

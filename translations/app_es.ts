@@ -446,6 +446,43 @@
       <translation>Cambiar idioma de la interfaz (por defecto idioma del sistema, si no, inglés)</translation>
     </message>
     <message>
+      <source>Follow System</source>
+      <comment>theme</comment>
+      <translation>Seguir el sistema</translation>
+    </message>
+    <message>
+      <source>Light Mode</source>
+      <translation>Modo claro</translation>
+    </message>
+    <message>
+      <source>Dark Mode</source>
+      <translation>Modo oscuro</translation>
+    </message>
+    <message>
+      <source>Switch to Light Mode</source>
+      <translation>Cambiar al modo claro</translation>
+    </message>
+    <message>
+      <source>Switch to Dark Mode</source>
+      <translation>Cambiar al modo oscuro</translation>
+    </message>
+    <message>
+      <source>Theme: Follow System (Dark) · Click to switch to Light Mode (Right-click for options)</source>
+      <translation>Tema: Seguir el sistema (Oscuro) · Clic para modo claro (clic derecho para opciones)</translation>
+    </message>
+    <message>
+      <source>Theme: Follow System (Light) · Click to switch to Dark Mode (Right-click for options)</source>
+      <translation>Tema: Seguir el sistema (Claro) · Clic para modo oscuro (clic derecho para opciones)</translation>
+    </message>
+    <message>
+      <source>Theme: Dark Mode · Click to switch to Light Mode (Right-click for options)</source>
+      <translation>Tema: Modo oscuro · Clic para modo claro (clic derecho para opciones)</translation>
+    </message>
+    <message>
+      <source>Theme: Light Mode · Click to switch to Dark Mode (Right-click for options)</source>
+      <translation>Tema: Modo claro · Clic para modo oscuro (clic derecho para opciones)</translation>
+    </message>
+    <message>
       <source>Launch Active Browser</source>
       <translation>Abrir navegador activo</translation>
     </message>

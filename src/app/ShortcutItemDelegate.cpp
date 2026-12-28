@@ -31,7 +31,8 @@ struct CardTitleLayout {
 CardTitleLayout computeCardTitleLayout(const QRect &itemRect,
                                        const QFont &baseFont,
                                        Qt::LayoutDirection direction,
-                                       const QModelIndex &index)
+                                       const QModelIndex &index,
+                                       bool darkMode)
 {
     CardTitleLayout layout;
     layout.cardRect = itemRect.adjusted(6, 4, -6, -4);
@@ -79,17 +80,17 @@ CardTitleLayout computeCardTitleLayout(const QRect &itemRect,
 
     if (active) {
         addPill(ShortcutItemDelegate::tr("Active"),
-                QColor(QStringLiteral("#DCFCE7")),
-                QColor(QStringLiteral("#15803D")));
+                QColor(darkMode ? QStringLiteral("#133A27") : QStringLiteral("#DCFCE7")),
+                QColor(darkMode ? QStringLiteral("#4ADE80") : QStringLiteral("#15803D")));
     } else if (!valid) {
         addPill(ShortcutItemDelegate::tr("Invalid"),
-                QColor(QStringLiteral("#FEE2E2")),
-                QColor(QStringLiteral("#B91C1C")));
+                QColor(darkMode ? QStringLiteral("#451A1D") : QStringLiteral("#FEE2E2")),
+                QColor(darkMode ? QStringLiteral("#FCA5A5") : QStringLiteral("#B91C1C")));
     }
     if (!groupTag.isEmpty()) {
         addPill(groupTag,
-                QColor(QStringLiteral("#F1F5F9")),
-                QColor(QStringLiteral("#475569")));
+                QColor(darkMode ? QStringLiteral("#1E293B") : QStringLiteral("#F1F5F9")),
+                QColor(darkMode ? QStringLiteral("#94A3B8") : QStringLiteral("#475569")));
     }
 
     const int textLeft = logicalIconRect.right() + 12;
@@ -122,12 +123,17 @@ ShortcutItemDelegate::ShortcutItemDelegate(QObject *parent)
 {
 }
 
+void ShortcutItemDelegate::setDarkMode(bool dark)
+{
+    m_darkMode = dark;
+}
+
 QRect ShortcutItemDelegate::titleHitRect(const QRect &itemRect,
                                          const QFont &baseFont,
                                          Qt::LayoutDirection direction,
                                          const QModelIndex &index)
 {
-    return computeCardTitleLayout(itemRect, baseFont, direction, index).titleTextRect;
+    return computeCardTitleLayout(itemRect, baseFont, direction, index, false).titleTextRect;
 }
 
 QRect ShortcutItemDelegate::titleEditorRect(const QRect &itemRect,
@@ -135,7 +141,7 @@ QRect ShortcutItemDelegate::titleEditorRect(const QRect &itemRect,
                                             Qt::LayoutDirection direction,
                                             const QModelIndex &index)
 {
-    const CardTitleLayout layout = computeCardTitleLayout(itemRect, baseFont, direction, index);
+    const CardTitleLayout layout = computeCardTitleLayout(itemRect, baseFont, direction, index, false);
     return QRect(layout.titleSlotRect.left() - 5,
                  layout.titleSlotRect.top() - 3,
                  qMax(88, layout.titleSlotRect.width() + 10),
@@ -163,28 +169,29 @@ void ShortcutItemDelegate::paint(QPainter *painter,
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
 
-    const CardTitleLayout layout = computeCardTitleLayout(option.rect, option.font, option.direction, index);
+    const CardTitleLayout layout = computeCardTitleLayout(
+        option.rect, option.font, option.direction, index, m_darkMode);
     const QRect &cardRect = layout.cardRect;
     const bool selected = option.state.testFlag(QStyle::State_Selected);
     const bool hovered = option.state.testFlag(QStyle::State_MouseOver);
     const bool valid = index.data(RoleValid).toBool();
     const bool active = index.data(RoleActive).toBool();
 
-    QColor bgColor = Qt::white;
-    QColor borderColor = QColor(QStringLiteral("#E2E8F0"));
+    QColor bgColor = m_darkMode ? QColor(QStringLiteral("#182235")) : QColor(Qt::white);
+    QColor borderColor = m_darkMode ? QColor(QStringLiteral("#2B3A52")) : QColor(QStringLiteral("#E2E8F0"));
     qreal borderWidth = 1.0;
 
     if (selected) {
-        bgColor = QColor(QStringLiteral("#EFF6FF"));
-        borderColor = QColor(QStringLiteral("#2563EB"));
+        bgColor = m_darkMode ? QColor(QStringLiteral("#172544")) : QColor(QStringLiteral("#EFF6FF"));
+        borderColor = m_darkMode ? QColor(QStringLiteral("#3B82F6")) : QColor(QStringLiteral("#2563EB"));
         borderWidth = 1.5;
     } else if (active) {
-        bgColor = QColor(QStringLiteral("#F0FDF4"));
-        borderColor = QColor(QStringLiteral("#86EFAC"));
+        bgColor = m_darkMode ? QColor(QStringLiteral("#0E291F")) : QColor(QStringLiteral("#F0FDF4"));
+        borderColor = m_darkMode ? QColor(QStringLiteral("#22C55E")) : QColor(QStringLiteral("#86EFAC"));
         borderWidth = 1.25;
     } else if (hovered) {
-        bgColor = QColor(QStringLiteral("#F8FAFC"));
-        borderColor = QColor(QStringLiteral("#CBD5E1"));
+        bgColor = m_darkMode ? QColor(QStringLiteral("#1E2C43")) : QColor(QStringLiteral("#F8FAFC"));
+        borderColor = m_darkMode ? QColor(QStringLiteral("#475569")) : QColor(QStringLiteral("#CBD5E1"));
     }
 
     QPainterPath path;
@@ -212,14 +219,18 @@ void ShortcutItemDelegate::paint(QPainter *painter,
     const QFontMetrics titleFm(layout.titleFont);
     const QString title = index.data(Qt::DisplayRole).toString();
     painter->setFont(layout.titleFont);
-    painter->setPen(valid ? QColor(QStringLiteral("#0F172A")) : QColor(QStringLiteral("#64748B")));
+    painter->setPen(valid
+                        ? (m_darkMode ? QColor(QStringLiteral("#F1F5F9")) : QColor(QStringLiteral("#0F172A")))
+                        : (m_darkMode ? QColor(QStringLiteral("#94A3B8")) : QColor(QStringLiteral("#64748B"))));
     painter->drawText(layout.titleSlotRect, textAlign,
                       titleFm.elidedText(title, Qt::ElideRight, layout.titleSlotRect.width()));
 
     const QFontMetrics subFm(layout.subFont);
     const QString subtitle = index.data(RoleSubtitle).toString();
     painter->setFont(layout.subFont);
-    painter->setPen(valid ? QColor(QStringLiteral("#64748B")) : QColor(QStringLiteral("#B91C1C")));
+    painter->setPen(valid
+                        ? (m_darkMode ? QColor(QStringLiteral("#94A3B8")) : QColor(QStringLiteral("#64748B")))
+                        : (m_darkMode ? QColor(QStringLiteral("#F87171")) : QColor(QStringLiteral("#B91C1C"))));
     painter->drawText(layout.subRect, textAlign,
                       subFm.elidedText(subtitle, Qt::ElideMiddle, layout.subRect.width()));
 
@@ -290,6 +301,11 @@ GroupItemDelegate::GroupItemDelegate(QObject *parent)
 {
 }
 
+void GroupItemDelegate::setDarkMode(bool dark)
+{
+    m_darkMode = dark;
+}
+
 void GroupItemDelegate::paint(QPainter *painter,
                               const QStyleOptionViewItem &option,
                               const QModelIndex &index) const
@@ -307,10 +323,10 @@ void GroupItemDelegate::paint(QPainter *painter,
     QColor bg = Qt::transparent;
     QColor border = Qt::transparent;
     if (selected) {
-        bg = QColor(QStringLiteral("#EFF6FF"));
-        border = QColor(QStringLiteral("#BFDBFE"));
+        bg = m_darkMode ? QColor(QStringLiteral("#172544")) : QColor(QStringLiteral("#EFF6FF"));
+        border = m_darkMode ? QColor(QStringLiteral("#2563EB")) : QColor(QStringLiteral("#BFDBFE"));
     } else if (hovered) {
-        bg = QColor(QStringLiteral("#F8FAFC"));
+        bg = m_darkMode ? QColor(QStringLiteral("#1E293B")) : QColor(QStringLiteral("#F8FAFC"));
     }
 
     if (bg != Qt::transparent) {
@@ -353,13 +369,22 @@ void GroupItemDelegate::paint(QPainter *painter,
 
     QPainterPath countPath;
     countPath.addRoundedRect(QRectF(countRect), 10.0, 10.0);
-    painter->fillPath(countPath, selected ? QColor(QStringLiteral("#DBEAFE")) : QColor(QStringLiteral("#F1F5F9")));
+    const QColor countBg = selected
+        ? (m_darkMode ? QColor(QStringLiteral("#1E3A6E")) : QColor(QStringLiteral("#DBEAFE")))
+        : (m_darkMode ? QColor(QStringLiteral("#1E293B")) : QColor(QStringLiteral("#F1F5F9")));
+    const QColor countFg = selected
+        ? (m_darkMode ? QColor(QStringLiteral("#93C5FD")) : QColor(QStringLiteral("#1D4ED8")))
+        : (m_darkMode ? QColor(QStringLiteral("#94A3B8")) : QColor(QStringLiteral("#64748B")));
+    painter->fillPath(countPath, countBg);
     painter->setFont(countFont);
-    painter->setPen(selected ? QColor(QStringLiteral("#1D4ED8")) : QColor(QStringLiteral("#64748B")));
+    painter->setPen(countFg);
     painter->drawText(countRect, Qt::AlignCenter, countText);
 
     painter->setFont(nameFont);
-    painter->setPen(selected ? QColor(QStringLiteral("#1D4ED8")) : QColor(QStringLiteral("#1E293B")));
+    const QColor nameFg = selected
+        ? (m_darkMode ? QColor(QStringLiteral("#93C5FD")) : QColor(QStringLiteral("#1D4ED8")))
+        : (m_darkMode ? QColor(QStringLiteral("#E2E8F0")) : QColor(QStringLiteral("#1E293B")));
+    painter->setPen(nameFg);
     painter->drawText(nameRect, textAlign,
                       nameFm.elidedText(name, Qt::ElideRight, nameRect.width()));
 
@@ -373,7 +398,7 @@ void GroupItemDelegate::paint(QPainter *painter,
                                     noteFm.height() + 1);
         const QRect noteRect = QStyle::visualRect(option.direction, rect, logicalNoteRect);
         painter->setFont(noteFont);
-        painter->setPen(QColor(QStringLiteral("#64748B")));
+        painter->setPen(m_darkMode ? QColor(QStringLiteral("#94A3B8")) : QColor(QStringLiteral("#64748B")));
         painter->drawText(noteRect, textAlign,
                           noteFm.elidedText(note, Qt::ElideRight, noteRect.width()));
     }

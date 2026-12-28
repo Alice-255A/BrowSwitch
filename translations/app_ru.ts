@@ -446,6 +446,43 @@
       <translation>Сменить язык интерфейса (по умолчанию системный, при отсутствии — английский)</translation>
     </message>
     <message>
+      <source>Follow System</source>
+      <comment>theme</comment>
+      <translation>Как в системе</translation>
+    </message>
+    <message>
+      <source>Light Mode</source>
+      <translation>Светлая тема</translation>
+    </message>
+    <message>
+      <source>Dark Mode</source>
+      <translation>Тёмная тема</translation>
+    </message>
+    <message>
+      <source>Switch to Light Mode</source>
+      <translation>Переключить на светлую тему</translation>
+    </message>
+    <message>
+      <source>Switch to Dark Mode</source>
+      <translation>Переключить на тёмную тему</translation>
+    </message>
+    <message>
+      <source>Theme: Follow System (Dark) · Click to switch to Light Mode (Right-click for options)</source>
+      <translation>Тема: как в системе (тёмная) · Нажмите для светлой темы (ПКМ — параметры)</translation>
+    </message>
+    <message>
+      <source>Theme: Follow System (Light) · Click to switch to Dark Mode (Right-click for options)</source>
+      <translation>Тема: как в системе (светлая) · Нажмите для тёмной темы (ПКМ — параметры)</translation>
+    </message>
+    <message>
+      <source>Theme: Dark Mode · Click to switch to Light Mode (Right-click for options)</source>
+      <translation>Тема: тёмная · Нажмите для светлой темы (ПКМ — параметры)</translation>
+    </message>
+    <message>
+      <source>Theme: Light Mode · Click to switch to Dark Mode (Right-click for options)</source>
+      <translation>Тема: светлая · Нажмите для тёмной темы (ПКМ — параметры)</translation>
+    </message>
+    <message>
       <source>Launch Active Browser</source>
       <translation>Запустить браузер</translation>
     </message>

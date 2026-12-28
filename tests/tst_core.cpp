@@ -5,6 +5,7 @@
 #include "RegistryBackend.h"
 #include "ShortcutParser.h"
 #include "StateStore.h"
+#include "ThemeResolver.h"
 
 #include <QDir>
 #include <QFile>
@@ -240,6 +241,7 @@ private slots:
     void testInternalProfileDirLifecycleAndDeleteCleanup();
     void testDefaultBrowserMatchingAndFallback();
     void testLanguageResolverAndQmTranslations();
+    void testThemeResolverAndPersistence();
 };
 
 void CoreTest::testCommandBuilderChromium()
@@ -1242,10 +1244,108 @@ void CoreTest::testLanguageResolverAndQmTranslations()
         QVERIFY(!tr.translate("MainWindow", "Launch Active Browser").isEmpty());
         QVERIFY(!tr.translate("MainWindow", "Import Shortcut").isEmpty());
         QVERIFY(!tr.translate("MainWindow", "Also delete built-in profile data folder (%1)").isEmpty());
+        QVERIFY(!tr.translate("MainWindow", "Follow System", "theme").isEmpty());
+        QVERIFY(!tr.translate("MainWindow", "Light Mode").isEmpty());
+        QVERIFY(!tr.translate("MainWindow", "Dark Mode").isEmpty());
+        QVERIFY(!tr.translate("MainWindow", "Switch to Dark Mode").isEmpty());
+        QVERIFY(!tr.translate("MainWindow", "Switch to Light Mode").isEmpty());
         QVERIFY(!tr.translate("ShortcutEditorDialog", "Advanced Settings").isEmpty());
         QVERIFY(!tr.translate("ShortcutEditorDialog", "Use Built-in").isEmpty());
         QVERIFY(!tr.translate("ShortcutItemDelegate", "Active").isEmpty());
     }
+}
+
+void CoreTest::testThemeResolverAndPersistence()
+{
+    // 1. Config sanitization
+    QCOMPARE(ThemeResolver::sanitizeConfigTheme(QString()), QStringLiteral("auto"));
+    QCOMPARE(ThemeResolver::sanitizeConfigTheme(QStringLiteral("  AUTO  ")), QStringLiteral("auto"));
+    QCOMPARE(ThemeResolver::sanitizeConfigTheme(QStringLiteral("Light")), QStringLiteral("light"));
+    QCOMPARE(ThemeResolver::sanitizeConfigTheme(QStringLiteral("DARK")), QStringLiteral("dark"));
+    QCOMPARE(ThemeResolver::sanitizeConfigTheme(QStringLiteral("midnight")), QStringLiteral("auto"));
+    QCOMPARE(ThemeResolver::sanitizeConfigTheme(QStringLiteral("123")), QStringLiteral("auto"));
+
+    // 2. Effective theme resolution: follow system + fallback to Light on Unknown
+    QCOMPARE(ThemeResolver::resolveEffectiveTheme(QStringLiteral("auto"), SystemThemeProbe::Dark),
+             EffectiveTheme::Dark);
+    QCOMPARE(ThemeResolver::resolveEffectiveTheme(QStringLiteral("auto"), SystemThemeProbe::Light),
+             EffectiveTheme::Light);
+    QCOMPARE(ThemeResolver::resolveEffectiveTheme(QStringLiteral("auto"), SystemThemeProbe::Unknown),
+             EffectiveTheme::Light);
+
+    // 3. Explicit config overrides system probe
+    QCOMPARE(ThemeResolver::resolveEffectiveTheme(QStringLiteral("dark"), SystemThemeProbe::Light),
+             EffectiveTheme::Dark);
+    QCOMPARE(ThemeResolver::resolveEffectiveTheme(QStringLiteral("dark"), SystemThemeProbe::Unknown),
+             EffectiveTheme::Dark);
+    QCOMPARE(ThemeResolver::resolveEffectiveTheme(QStringLiteral("light"), SystemThemeProbe::Dark),
+             EffectiveTheme::Light);
+    QCOMPARE(ThemeResolver::resolveEffectiveTheme(QStringLiteral("light"), SystemThemeProbe::Unknown),
+             EffectiveTheme::Light);
+
+    // 4. CLI override precedence (CLI > Config > System)
+    QCOMPARE(ThemeResolver::resolveEffectiveTheme(QStringLiteral("light"), SystemThemeProbe::Light, QStringLiteral("dark")),
+             EffectiveTheme::Dark);
+    QCOMPARE(ThemeResolver::resolveEffectiveTheme(QStringLiteral("dark"), SystemThemeProbe::Dark, QStringLiteral("light")),
+             EffectiveTheme::Light);
+    QCOMPARE(ThemeResolver::resolveEffectiveTheme(QStringLiteral("dark"), SystemThemeProbe::Light, QStringLiteral("auto")),
+             EffectiveTheme::Light);
+    QCOMPARE(ThemeResolver::resolveEffectiveTheme(QStringLiteral("light"), SystemThemeProbe::Dark, QStringLiteral("auto")),
+             EffectiveTheme::Dark);
+    QCOMPARE(ThemeResolver::resolveEffectiveTheme(QStringLiteral("dark"), SystemThemeProbe::Unknown, QStringLiteral("auto")),
+             EffectiveTheme::Light);
+    QCOMPARE(ThemeResolver::resolveEffectiveTheme(QStringLiteral("dark"), SystemThemeProbe::Unknown, QStringLiteral("invalid")),
+             EffectiveTheme::Light);
+
+    // 5. Toggle helper flips active effective theme
+    QCOMPARE(ThemeResolver::toggledThemePreference(EffectiveTheme::Light), QStringLiteral("dark"));
+    QCOMPARE(ThemeResolver::toggledThemePreference(EffectiveTheme::Dark), QStringLiteral("light"));
+
+    // 6. StateStore persistence & legacy/corrupt Theme fallback
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    StateStore store(tmp.path());
+
+    QCOMPARE(store.peekThemePreference(), QStringLiteral("auto"));
+
+    AppConfig cfg;
+    QVERIFY(store.loadConfig(&cfg));
+    QCOMPARE(cfg.theme, QStringLiteral("auto"));
+
+    cfg.theme = QStringLiteral("dark");
+    QVERIFY(store.saveConfig(cfg));
+    QCOMPARE(store.peekThemePreference(), QStringLiteral("dark"));
+
+    AppConfig reloaded;
+    QVERIFY(store.loadConfig(&reloaded));
+    QCOMPARE(reloaded.theme, QStringLiteral("dark"));
+
+    cfg.theme = QStringLiteral("light");
+    QVERIFY(store.saveConfig(cfg));
+    QCOMPARE(store.peekThemePreference(), QStringLiteral("light"));
+
+    // Invalid Theme value in config JSON sanitizes back to auto
+    {
+        QFile f(store.configFilePath());
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write(R"({"SchemaVersion":2,"Language":"en","Theme":"sepia"})");
+        f.close();
+    }
+    QCOMPARE(store.peekThemePreference(), QStringLiteral("auto"));
+    QVERIFY(store.loadConfig(&reloaded));
+    QCOMPARE(reloaded.theme, QStringLiteral("auto"));
+
+    // Legacy config without Theme key defaults cleanly to auto
+    {
+        QFile::remove(store.configFilePath());
+        QFile lf(store.legacyConfigFilePath());
+        QVERIFY(lf.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        lf.write(R"({"Language":"zh_CN"})");
+        lf.close();
+    }
+    QCOMPARE(store.peekThemePreference(), QStringLiteral("auto"));
+    QVERIFY(store.loadConfig(&reloaded));
+    QCOMPARE(reloaded.theme, QStringLiteral("auto"));
 }
 
 QTEST_MAIN(CoreTest)

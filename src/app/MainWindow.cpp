@@ -6,6 +6,7 @@
 #include "LocalizationManager.h"
 #include "ShortcutEditorDialog.h"
 #include "ShortcutItemDelegate.h"
+#include "ThemeManager.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -127,10 +128,14 @@ class LanguageSwitcherButton : public QPushButton {
 public:
     explicit LanguageSwitcherButton(QWidget *parent = nullptr)
         : QPushButton(parent)
-        , m_globeNormal(QStringLiteral(":/icons/globe.svg"))
-        , m_globeActive(QStringLiteral(":/icons/globe_active.svg"))
-        , m_chevronNormal(QStringLiteral(":/icons/chevron_down.svg"))
-        , m_chevronActive(QStringLiteral(":/icons/chevron_down_active.svg"))
+        , m_globeLight(QStringLiteral(":/icons/globe.svg"))
+        , m_globeActiveLight(QStringLiteral(":/icons/globe_active.svg"))
+        , m_globeDark(QStringLiteral(":/icons/globe_dark.svg"))
+        , m_globeActiveDark(QStringLiteral(":/icons/globe_active_dark.svg"))
+        , m_chevronLight(QStringLiteral(":/icons/chevron_down.svg"))
+        , m_chevronActiveLight(QStringLiteral(":/icons/chevron_down_active.svg"))
+        , m_chevronDark(QStringLiteral(":/icons/chevron_down_dark.svg"))
+        , m_chevronActiveDark(QStringLiteral(":/icons/chevron_down_active_dark.svg"))
     {
         setObjectName(QStringLiteral("langButton"));
         setCheckable(true);
@@ -170,11 +175,17 @@ public:
         adjustSize();
     }
 
+    void setDarkMode(bool dark)
+    {
+        m_darkMode = dark;
+        refreshIcons();
+    }
+
     void setMenuOpen(bool open)
     {
+        m_menuOpen = open;
         setChecked(open);
-        m_globeLbl->setPixmap((open ? m_globeActive : m_globeNormal).pixmap(14, 14));
-        m_chevronLbl->setPixmap((open ? m_chevronActive : m_chevronNormal).pixmap(11, 11));
+        refreshIcons();
         m_textLbl->setProperty("active", open);
         m_textLbl->style()->unpolish(m_textLbl);
         m_textLbl->style()->polish(m_textLbl);
@@ -205,10 +216,28 @@ protected:
     }
 
 private:
-    QIcon m_globeNormal;
-    QIcon m_globeActive;
-    QIcon m_chevronNormal;
-    QIcon m_chevronActive;
+    void refreshIcons()
+    {
+        const QIcon &globe = m_darkMode
+            ? (m_menuOpen ? m_globeActiveDark : m_globeDark)
+            : (m_menuOpen ? m_globeActiveLight : m_globeLight);
+        const QIcon &chevron = m_darkMode
+            ? (m_menuOpen ? m_chevronActiveDark : m_chevronDark)
+            : (m_menuOpen ? m_chevronActiveLight : m_chevronLight);
+        m_globeLbl->setPixmap(globe.pixmap(14, 14));
+        m_chevronLbl->setPixmap(chevron.pixmap(11, 11));
+    }
+
+    QIcon m_globeLight;
+    QIcon m_globeActiveLight;
+    QIcon m_globeDark;
+    QIcon m_globeActiveDark;
+    QIcon m_chevronLight;
+    QIcon m_chevronActiveLight;
+    QIcon m_chevronDark;
+    QIcon m_chevronActiveDark;
+    bool m_darkMode = false;
+    bool m_menuOpen = false;
     QLabel *m_globeLbl = nullptr;
     QLabel *m_textLbl = nullptr;
     QLabel *m_chevronLbl = nullptr;
@@ -218,6 +247,8 @@ MainWindow::MainWindow(BrowserSwitchService *service,
                        StateStore *store,
                        LocalizationManager *locManager,
                        const QString &cliLangOverride,
+                       ThemeManager *themeManager,
+                       const QString &cliThemeOverride,
                        bool enableTray,
                        QWidget *parent)
     : QMainWindow(parent)
@@ -225,6 +256,8 @@ MainWindow::MainWindow(BrowserSwitchService *service,
     , m_store(store)
     , m_locManager(locManager)
     , m_cliLangOverride(cliLangOverride)
+    , m_themeManager(themeManager)
+    , m_cliThemeOverride(cliThemeOverride)
     , m_trayEnabled(enableTray)
 {
     setWindowIcon(IconHelper::appBadgeIcon());
@@ -240,8 +273,14 @@ MainWindow::MainWindow(BrowserSwitchService *service,
     setupTray();
     qApp->installEventFilter(this);
 
+    if (m_themeManager) {
+        connect(m_themeManager, &ThemeManager::effectiveThemeChanged,
+                this, &MainWindow::applyThemeToUi);
+    }
+
     m_trayCheck->setChecked(m_config.minimizeToTrayOnClose);
     retranslateUi();
+    applyThemeToUi(m_themeManager ? m_themeManager->effectiveTheme() : EffectiveTheme::Light);
 
     if (!cfgErr.isEmpty()) {
         showStatusToast(cfgErr, true);
@@ -389,7 +428,8 @@ void MainWindow::setupUi()
 
     m_groupList = new QListWidget(groupCard);
     m_groupList->setObjectName(QStringLiteral("groupList"));
-    m_groupList->setItemDelegate(new GroupItemDelegate(m_groupList));
+    m_groupDelegate = new GroupItemDelegate(m_groupList);
+    m_groupList->setItemDelegate(m_groupDelegate);
     m_groupList->setMouseTracking(true);
     m_groupList->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_groupList->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -678,6 +718,22 @@ void MainWindow::setupUi()
         return div;
     };
 
+    m_themeBtn = new QPushButton(footerControls);
+    m_themeBtn->setObjectName(QStringLiteral("themeButton"));
+    m_themeBtn->setFixedSize(26, 26);
+    m_themeBtn->setIconSize(QSize(14, 14));
+    m_themeBtn->setCursor(Qt::PointingHandCursor);
+    m_themeBtn->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_themeBtn, &QPushButton::clicked, this, &MainWindow::onThemeButtonClicked);
+    connect(m_themeBtn, &QWidget::customContextMenuRequested, this, &MainWindow::onThemeContextMenu);
+
+    m_themeMenu = new QMenu(this);
+    m_themeMenu->setObjectName(QStringLiteral("themeMenu"));
+    m_themeMenu->setWindowFlags(m_themeMenu->windowFlags()
+                                | Qt::FramelessWindowHint
+                                | Qt::NoDropShadowWindowHint);
+    m_themeMenu->setAttribute(Qt::WA_TranslucentBackground, true);
+
     m_langBtn = new LanguageSwitcherButton(footerControls);
     connect(m_langBtn, &QPushButton::clicked, this, &MainWindow::onLanguageButtonClicked);
 
@@ -700,7 +756,13 @@ void MainWindow::setupUi()
     m_winSettingsBtn->setCursor(Qt::PointingHandCursor);
     connect(m_winSettingsBtn, &QPushButton::clicked, this, &MainWindow::onOpenWindowsDefaultApps);
 
-    footerLayout->addWidget(m_langBtn, 0, Qt::AlignVCenter);
+    auto *prefControls = new QHBoxLayout();
+    prefControls->setContentsMargins(0, 0, 0, 0);
+    prefControls->setSpacing(6);
+    prefControls->addWidget(m_themeBtn, 0, Qt::AlignVCenter);
+    prefControls->addWidget(m_langBtn, 0, Qt::AlignVCenter);
+
+    footerLayout->addLayout(prefControls);
     footerLayout->addWidget(makeFooterDivider(), 0, Qt::AlignVCenter);
     footerLayout->addWidget(m_trayCheck, 0, Qt::AlignVCenter);
     footerLayout->addWidget(makeFooterDivider(), 0, Qt::AlignVCenter);
@@ -731,8 +793,10 @@ void MainWindow::populateLanguageMenu()
         ? m_config.language
         : LanguageResolver::sanitizeConfigLanguage(m_cliLangOverride);
 
-    static const QIcon checkIcon(QStringLiteral(":/icons/check_blue.svg"));
+    static const QIcon checkIconLight(QStringLiteral(":/icons/check_blue.svg"));
+    static const QIcon checkIconDark(QStringLiteral(":/icons/check_blue_dark.svg"));
     static const QIcon blankIcon = emptyMenuIcon(14);
+    const QIcon &checkIcon = (m_themeManager && m_themeManager->isDark()) ? checkIconDark : checkIconLight;
 
     m_langMenu->clear();
     m_langMenu->setLayoutDirection(qApp->layoutDirection());
@@ -857,8 +921,163 @@ void MainWindow::retranslateUi()
     m_trayCheck->setText(tr("Minimize to tray on close"));
     m_winSettingsBtn->setText(tr("Windows Default Apps"));
 
+    updateThemeButton();
     populateLanguageMenu();
     reloadAll();
+}
+
+void MainWindow::updateThemeButton()
+{
+    if (!m_themeBtn) {
+        return;
+    }
+
+    static const QIcon moonIcon(QStringLiteral(":/icons/moon.svg"));
+    static const QIcon sunIcon(QStringLiteral(":/icons/sun.svg"));
+
+    const bool dark = (m_themeManager && m_themeManager->isDark());
+    const QString activePref = m_cliThemeOverride.isEmpty()
+        ? m_config.theme
+        : ThemeResolver::sanitizeConfigTheme(m_cliThemeOverride);
+
+    m_themeBtn->setIcon(dark ? sunIcon : moonIcon);
+    m_themeBtn->setAccessibleName(dark ? tr("Switch to Light Mode") : tr("Switch to Dark Mode"));
+
+    if (activePref == ThemeResolver::autoThemeCode()) {
+        m_themeBtn->setToolTip(
+            dark
+                ? tr("Theme: Follow System (Dark) · Click to switch to Light Mode (Right-click for options)")
+                : tr("Theme: Follow System (Light) · Click to switch to Dark Mode (Right-click for options)"));
+    } else if (dark) {
+        m_themeBtn->setToolTip(tr("Theme: Dark Mode · Click to switch to Light Mode (Right-click for options)"));
+    } else {
+        m_themeBtn->setToolTip(tr("Theme: Light Mode · Click to switch to Dark Mode (Right-click for options)"));
+    }
+}
+
+void MainWindow::applyThemeToUi(EffectiveTheme theme)
+{
+    const bool dark = (theme == EffectiveTheme::Dark);
+
+    updateThemeButton();
+    if (m_langBtn) {
+        m_langBtn->setDarkMode(dark);
+    }
+    populateLanguageMenu();
+
+    if (m_shortcutDelegate) {
+        m_shortcutDelegate->setDarkMode(dark);
+        if (m_shortcutList && m_shortcutList->viewport()) {
+            m_shortcutList->viewport()->update();
+        }
+    }
+    if (m_groupDelegate) {
+        m_groupDelegate->setDarkMode(dark);
+        if (m_groupList && m_groupList->viewport()) {
+            m_groupList->viewport()->update();
+        }
+    }
+}
+
+void MainWindow::onThemeButtonClicked()
+{
+    if (!m_themeManager) {
+        return;
+    }
+    onThemeSelected(ThemeResolver::toggledThemePreference(m_themeManager->effectiveTheme()));
+}
+
+void MainWindow::onThemeContextMenu(const QPoint &pos)
+{
+    Q_UNUSED(pos);
+    if (!m_themeBtn || !m_themeMenu) {
+        return;
+    }
+
+    struct ThemeItem {
+        QString label;
+        QString code;
+    };
+
+    const QList<ThemeItem> items = {
+        { tr("Follow System", "theme"), ThemeResolver::autoThemeCode() },
+        { tr("Light Mode"), ThemeResolver::lightThemeCode() },
+        { tr("Dark Mode"), ThemeResolver::darkThemeCode() },
+    };
+
+    const QString activePref = m_cliThemeOverride.isEmpty()
+        ? m_config.theme
+        : ThemeResolver::sanitizeConfigTheme(m_cliThemeOverride);
+
+    static const QIcon checkIconLight(QStringLiteral(":/icons/check_blue.svg"));
+    static const QIcon checkIconDark(QStringLiteral(":/icons/check_blue_dark.svg"));
+    static const QIcon blankIcon = emptyMenuIcon(14);
+    const QIcon &checkIcon = (m_themeManager && m_themeManager->isDark()) ? checkIconDark : checkIconLight;
+
+    m_themeMenu->clear();
+    m_themeMenu->setLayoutDirection(qApp->layoutDirection());
+
+    for (int i = 0; i < items.size(); ++i) {
+        if (i == 1) {
+            m_themeMenu->addSeparator();
+        }
+        const ThemeItem &item = items[i];
+        const bool isCurrent = (item.code == activePref);
+        QAction *act = m_themeMenu->addAction(isCurrent ? checkIcon : blankIcon, item.label);
+        if (isCurrent) {
+            QFont boldFont = m_themeMenu->font();
+            boldFont.setWeight(QFont::DemiBold);
+            act->setFont(boldFont);
+        }
+        const QString code = item.code;
+        connect(act, &QAction::triggered, this, [this, code]() {
+            onThemeSelected(code);
+        });
+    }
+
+    m_themeMenu->setMinimumWidth(156);
+    m_themeMenu->ensurePolished();
+    const QSize menuSz = m_themeMenu->sizeHint();
+
+    QPoint anchor;
+    if (layoutDirection() == Qt::RightToLeft) {
+        const QPoint topRight = m_themeBtn->mapToGlobal(QPoint(m_themeBtn->width(), 0));
+        anchor = QPoint(topRight.x() - menuSz.width(), topRight.y() - menuSz.height() - 6);
+    } else {
+        const QPoint topLeft = m_themeBtn->mapToGlobal(QPoint(0, 0));
+        anchor = QPoint(topLeft.x(), topLeft.y() - menuSz.height() - 6);
+    }
+
+    if (QScreen *scr = screen()) {
+        const QRect avail = scr->availableGeometry();
+        if (anchor.x() + menuSz.width() > avail.right() - 6) {
+            anchor.setX(avail.right() - menuSz.width() - 6);
+        }
+        if (anchor.x() < avail.left() + 6) {
+            anchor.setX(avail.left() + 6);
+        }
+        if (anchor.y() < avail.top() + 6) {
+            anchor.setY(m_themeBtn->mapToGlobal(QPoint(0, m_themeBtn->height())).y() + 6);
+        }
+    }
+
+    m_themeMenu->popup(anchor);
+}
+
+void MainWindow::onThemeSelected(const QString &themeCode)
+{
+    if (!m_themeManager) {
+        return;
+    }
+    const QString sanitized = ThemeResolver::sanitizeConfigTheme(themeCode);
+    m_cliThemeOverride.clear();
+    if (m_config.theme != sanitized) {
+        m_config.theme = sanitized;
+        saveConfigQuietly();
+    }
+
+    m_themeManager->applyPreference(m_config.theme);
+    applyThemeToUi(m_themeManager->effectiveTheme());
 }
 
 void MainWindow::onLanguageSelected(const QString &langCode)
