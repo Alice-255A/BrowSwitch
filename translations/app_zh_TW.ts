@@ -1221,22 +1221,6 @@ Remove the HKCU override and fall back to system default?</source>
       <translation>外部多開資料目錄</translation>
     </message>
     <message>
-      <source>Default profile</source>
-      <translation>預設設定檔</translation>
-    </message>
-    <message>
-      <source>Built-in dir</source>
-      <translation>內建目錄</translation>
-    </message>
-    <message>
-      <source>External dir</source>
-      <translation>外部目錄</translation>
-    </message>
-    <message>
-      <source>Custom icon</source>
-      <translation>自訂圖示</translation>
-    </message>
-    <message>
       <source>Profile data directory path cannot contain quotes.</source>
       <translation>多開資料目錄路徑不能包含雙引號。</translation>
     </message>

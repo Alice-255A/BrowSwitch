@@ -64,12 +64,6 @@ QLabel#advancedToggleTitle[active="true"] {
     color: #1D4ED8;
 }
 
-QLabel#advancedToggleSummary {
-    font-size: 12px;
-    color: #64748B;
-    background: transparent;
-}
-
 QFrame#advancedPanel {
     background-color: #FFFFFF;
     border: 1px solid #E2E8F0;

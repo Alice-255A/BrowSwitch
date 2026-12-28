@@ -45,7 +45,6 @@ private:
     void syncQuickSelectToExe(const QString &exePath);
     void applyDataDirToArguments(const QString &dataDir);
     void updateDataDirHint();
-    void updateAdvancedSummary();
     void updateIconPreview();
 
     bool m_isEdit = false;
@@ -66,7 +65,6 @@ private:
 
     QPushButton *m_advancedToggleBtn = nullptr;
     QLabel *m_advancedTitleLabel = nullptr;
-    QLabel *m_advancedSummaryLabel = nullptr;
     QLabel *m_advancedChevronLabel = nullptr;
     QFrame *m_advancedPanel = nullptr;
 

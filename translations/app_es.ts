@@ -1221,22 +1221,6 @@ Remove the HKCU override and fall back to system default?</source>
       <translation>Carpeta de perfil externa</translation>
     </message>
     <message>
-      <source>Default profile</source>
-      <translation>Perfil predeterminado</translation>
-    </message>
-    <message>
-      <source>Built-in dir</source>
-      <translation>Carpeta interna</translation>
-    </message>
-    <message>
-      <source>External dir</source>
-      <translation>Carpeta externa</translation>
-    </message>
-    <message>
-      <source>Custom icon</source>
-      <translation>Icono personalizado</translation>
-    </message>
-    <message>
       <source>Profile data directory path cannot contain quotes.</source>
       <translation>La ruta de la carpeta de datos de perfil no puede contener comillas.</translation>
     </message>

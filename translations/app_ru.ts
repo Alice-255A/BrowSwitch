@@ -1221,22 +1221,6 @@ Remove the HKCU override and fall back to system default?</source>
       <translation>Внешняя папка профиля</translation>
     </message>
     <message>
-      <source>Default profile</source>
-      <translation>Обычный профиль</translation>
-    </message>
-    <message>
-      <source>Built-in dir</source>
-      <translation>Встроенная папка</translation>
-    </message>
-    <message>
-      <source>External dir</source>
-      <translation>Внешняя папка</translation>
-    </message>
-    <message>
-      <source>Custom icon</source>
-      <translation>Свой значок</translation>
-    </message>
-    <message>
       <source>Profile data directory path cannot contain quotes.</source>
       <translation>Путь к папке данных профиля не может содержать кавычки.</translation>
     </message>

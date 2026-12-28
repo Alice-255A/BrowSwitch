@@ -163,17 +163,12 @@ ShortcutEditorDialog::ShortcutEditorDialog(const QList<ShortcutGroup> &groups,
     m_advancedTitleLabel->setObjectName(QStringLiteral("advancedToggleTitle"));
     m_advancedTitleLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
 
-    m_advancedSummaryLabel = new QLabel(m_advancedToggleBtn);
-    m_advancedSummaryLabel->setObjectName(QStringLiteral("advancedToggleSummary"));
-    m_advancedSummaryLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
-
     m_advancedChevronLabel = new QLabel(m_advancedToggleBtn);
     m_advancedChevronLabel->setFixedSize(12, 12);
     m_advancedChevronLabel->setAlignment(Qt::AlignCenter);
     m_advancedChevronLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
 
     advHeaderLayout->addWidget(m_advancedTitleLabel, 0, Qt::AlignVCenter);
-    advHeaderLayout->addWidget(m_advancedSummaryLabel, 0, Qt::AlignVCenter);
     advHeaderLayout->addStretch(1);
     advHeaderLayout->addWidget(m_advancedChevronLabel, 0, Qt::AlignVCenter);
     root->addWidget(m_advancedToggleBtn);
@@ -318,10 +313,7 @@ ShortcutEditorDialog::ShortcutEditorDialog(const QList<ShortcutGroup> &groups,
     connect(m_exeEdit, &QLineEdit::textChanged, this, &ShortcutEditorDialog::onExeEdited);
     connect(m_dataDirEdit, &QLineEdit::textChanged, this, &ShortcutEditorDialog::onDataDirEdited);
     connect(m_argsEdit, &QLineEdit::textChanged, this, &ShortcutEditorDialog::onArgumentsEdited);
-    connect(m_iconPathEdit, &QLineEdit::textChanged, this, [this]() {
-        updateIconPreview();
-        updateAdvancedSummary();
-    });
+    connect(m_iconPathEdit, &QLineEdit::textChanged, this, &ShortcutEditorDialog::updateIconPreview);
 
     const bool startExpanded = (!m_isEdit && m_installedBrowsers.isEmpty())
         || (m_isEdit && !editEntry->valid);
@@ -331,7 +323,6 @@ ShortcutEditorDialog::ShortcutEditorDialog(const QList<ShortcutGroup> &groups,
     setAdvancedExpanded(startExpanded, false);
 
     updateDataDirHint();
-    updateAdvancedSummary();
     updateIconPreview();
     refreshPreviewAndValidation();
 
@@ -389,7 +380,6 @@ void ShortcutEditorDialog::onNameEdited(const QString &text)
             m_syncingDataDir = false;
             applyDataDirToArguments(updatedDir);
             updateDataDirHint();
-            updateAdvancedSummary();
         }
     }
     refreshPreviewAndValidation();
@@ -423,7 +413,6 @@ void ShortcutEditorDialog::setAdvancedExpanded(bool expanded, bool adjustDialogH
     m_advancedTitleLabel->setProperty("active", expanded);
     m_advancedTitleLabel->style()->unpolish(m_advancedTitleLabel);
     m_advancedTitleLabel->style()->polish(m_advancedTitleLabel);
-    m_advancedSummaryLabel->setVisible(!expanded);
     m_advancedPanel->setVisible(expanded);
 
     if (adjustDialogHeight) {
@@ -521,7 +510,6 @@ void ShortcutEditorDialog::onUseInternalDataDir()
     m_syncingDataDir = false;
     applyDataDirToArguments(internalDir);
     updateDataDirHint();
-    updateAdvancedSummary();
     refreshPreviewAndValidation();
 }
 
@@ -545,7 +533,6 @@ void ShortcutEditorDialog::onResetIcon()
     m_iconIndex = 0;
     m_iconPathEdit->clear();
     updateIconPreview();
-    updateAdvancedSummary();
 }
 
 void ShortcutEditorDialog::onExeEdited(const QString &text)
@@ -563,7 +550,6 @@ void ShortcutEditorDialog::onExeEdited(const QString &text)
     }
 
     updateIconPreview();
-    updateAdvancedSummary();
     refreshPreviewAndValidation();
 }
 
@@ -575,7 +561,6 @@ void ShortcutEditorDialog::onDataDirEdited(const QString &text)
     m_usingAutoInternalDir = false;
     applyDataDirToArguments(text);
     updateDataDirHint();
-    updateAdvancedSummary();
     refreshPreviewAndValidation();
 }
 
@@ -593,7 +578,6 @@ void ShortcutEditorDialog::onArgumentsEdited(const QString &text)
             m_dataDirEdit->setText(extractedDir);
             m_syncingDataDir = false;
             updateDataDirHint();
-            updateAdvancedSummary();
         }
         m_syncingArgs = false;
     }
@@ -614,25 +598,6 @@ void ShortcutEditorDialog::updateDataDirHint()
     } else {
         m_dataDirHintLabel->setText(tr("External profile folder"));
     }
-}
-
-void ShortcutEditorDialog::updateAdvancedSummary()
-{
-    QStringList parts;
-    const QString dir = m_dataDirEdit->text().trimmed();
-    if (dir.isEmpty()) {
-        parts << tr("Default profile");
-    } else if (StateStore::isPathWithinProfilesDir(dir, m_profilesBaseDir)) {
-        parts << tr("Built-in dir");
-    } else {
-        parts << tr("External dir");
-    }
-
-    if (!m_iconPathEdit->text().trimmed().isEmpty()) {
-        parts << tr("Custom icon");
-    }
-
-    m_advancedSummaryLabel->setText(parts.join(QStringLiteral(" · ")));
 }
 
 void ShortcutEditorDialog::updateIconPreview()

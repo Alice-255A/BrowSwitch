@@ -1221,22 +1221,6 @@ Supprimer la substitution HKCU pour revenir aux paramètres par défaut ?</trans
       <translation>Dossier de profil externe</translation>
     </message>
     <message>
-      <source>Default profile</source>
-      <translation>Profil par défaut</translation>
-    </message>
-    <message>
-      <source>Built-in dir</source>
-      <translation>Dossier intégré</translation>
-    </message>
-    <message>
-      <source>External dir</source>
-      <translation>Dossier externe</translation>
-    </message>
-    <message>
-      <source>Custom icon</source>
-      <translation>Icône personnalisée</translation>
-    </message>
-    <message>
       <source>Profile data directory path cannot contain quotes.</source>
       <translation>Le chemin du dossier de données de profil ne peut pas contenir de guillemets.</translation>
     </message>

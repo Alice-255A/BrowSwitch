@@ -1221,22 +1221,6 @@ Remove the HKCU override and fall back to system default?</source>
       <translation>مجلد بيانات خارجي</translation>
     </message>
     <message>
-      <source>Default profile</source>
-      <translation>الملف الافتراضي</translation>
-    </message>
-    <message>
-      <source>Built-in dir</source>
-      <translation>مجلد مدمج</translation>
-    </message>
-    <message>
-      <source>External dir</source>
-      <translation>مجلد خارجي</translation>
-    </message>
-    <message>
-      <source>Custom icon</source>
-      <translation>أيقونة مخصصة</translation>
-    </message>
-    <message>
       <source>Profile data directory path cannot contain quotes.</source>
       <translation>لا يمكن أن يحتوي مسار مجلد بيانات الملف الشخصي على علامات اقتباس.</translation>
     </message>
